@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, Download, Search } from 'lucide-react'
-import { formatDateTime, formatNumber, humanize, isObject, parseDate, str, type Row } from '../lib/values'
-import { label as translate } from '../lib/labels'
+import { formatDateTime, formatNumber, isObject, parseDate, str, type Row } from '../lib/values'
+import { fieldLabel, label as translate, t } from '../i18n'
 
 export interface Column {
   key: string
@@ -21,7 +21,7 @@ const ID_KEY = /(^id$|_id$|_number$|^id_|number$|^transaction)/i
 
 function cellText(key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'boolean') return value ? 'Sí' : 'No'
+  if (typeof value === 'boolean') return value ? t().common.yes : t().common.no
   if (typeof value === 'number') {
     if (DATE_KEY.test(key) && value > 1e11) return formatDateTime(new Date(value))
     return ID_KEY.test(key) ? String(value) : formatNumber(value)
@@ -43,9 +43,9 @@ function csvEscape(v: string) {
 export function DataTable({
   rows,
   columns,
-  filename = 'datos',
+  filename = 'data',
   filters: filterKeys,
-  empty = 'Sin filas',
+  empty,
 }: {
   rows: Row[]
   columns?: Column[]
@@ -66,7 +66,7 @@ export function DataTable({
     return [...keys].map((key) => {
       const sample = rows.slice(0, 200).map((r) => r[key])
       const numeric = sample.every((v) => v === null || v === undefined || typeof v === 'number')
-      return { key, label: humanize(key), align: numeric && !ID_KEY.test(key) ? ('right' as const) : undefined }
+      return { key, label: fieldLabel(key), align: numeric && !ID_KEY.test(key) ? ('right' as const) : undefined }
     })
   }, [rows, columns])
 
@@ -170,14 +170,15 @@ export function DataTable({
     URL.revokeObjectURL(url)
   }
 
-  if (!rows.length) return <div className="empty">{empty}</div>
+  const m = t()
+  if (!rows.length) return <div className="empty">{empty ?? m.common.noRows}</div>
 
   return (
     <div>
       <div className="toolbar">
         <label className="search">
           <Search size={16} strokeWidth={1.5} aria-hidden />
-          <input className="input" placeholder="Buscar" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar en la tabla" />
+          <input className="input" placeholder={m.common.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={m.common.searchTable} />
         </label>
         {filterCols.map((f) => (
           <select
@@ -185,11 +186,11 @@ export function DataTable({
             className="select"
             value={selected[f.key] ?? ''}
             onChange={(e) => setSelected((s) => ({ ...s, [f.key]: e.target.value }))}
-            aria-label={`Filtrar por ${f.key}`}
+            aria-label={m.common.filterBy(cols.find((c) => c.key === f.key)?.label ?? f.key)}
           >
-            <option value="">{cols.find((c) => c.key === f.key)?.label ?? f.key}: todos</option>
+            <option value="">{m.common.allOption(cols.find((c) => c.key === f.key)?.label ?? f.key)}</option>
             {f.options.map((o) => (
-              <option key={o} value={o}>{o === '' ? '(vacío)' : translate(o)}</option>
+              <option key={o} value={o}>{o === '' ? m.common.emptyValue : translate(o)}</option>
             ))}
           </select>
         ))}
@@ -247,10 +248,10 @@ export function DataTable({
         </div>
         <div className="table-foot">
           <span>
-            {formatNumber(visible.length)} {visible.length === 1 ? 'fila' : 'filas'}
-            {visible.length !== rows.length && ` de ${formatNumber(rows.length)}`}
+            {m.common.rows(formatNumber(visible.length), visible.length)}
+            {visible.length !== rows.length && m.common.ofTotal(formatNumber(rows.length))}
           </span>
-          <span>{cols.length} columnas</span>
+          <span>{m.common.columns(cols.length)}</span>
         </div>
       </div>
     </div>

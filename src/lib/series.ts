@@ -1,7 +1,5 @@
 import type { Bar } from '../components/BarChart'
-
-const monthLong = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const monthShort = new Intl.DateTimeFormat('es-ES', { month: 'short', timeZone: 'UTC' })
+import { dateFormat } from './values'
 
 /** One bar per calendar month (UTC) from the first to the last entry, gaps included. */
 export function monthlyBars(items: { date: Date | null; weight?: number }[]): Bar[] {
@@ -17,6 +15,8 @@ export function monthlyBars(items: { date: Date | null; weight?: number }[]): Ba
   }
   if (!Number.isFinite(min)) return []
   const span = max - min + 1
+  const monthLong = dateFormat({ month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const monthShort = dateFormat({ month: 'short', timeZone: 'UTC' })
   const bars: Bar[] = []
   for (let idx = min; idx <= max; idx++) {
     const year = Math.floor(idx / 12)

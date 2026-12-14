@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { BarChart, type Bar } from './BarChart'
 import { Card } from './ui'
 import { formatNumber } from '../lib/values'
+import { t } from '../i18n'
 
 /** A chart with a "Tabla" toggle, so every figure is also readable as rows. */
 export function ChartCard({ title, source, bars, format = formatNumber, unit, height, extra }: {
@@ -20,7 +21,7 @@ export function ChartCard({ title, source, bars, format = formatNumber, unit, he
       source={source}
       actions={
         <button className="button" type="button" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>
-          Tabla
+          {t().common.table}
         </button>
       }
     >

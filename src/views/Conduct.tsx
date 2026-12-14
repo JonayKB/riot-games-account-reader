@@ -1,26 +1,27 @@
 import type { Account, ReportGroup } from '../lib/model'
-import { GAME_NAMES } from '../lib/model'
-import { label } from '../lib/labels'
+import { gameName } from '../lib/model'
+import { label, t } from '../i18n'
 import { formatDate, formatNumber, parseDate, str } from '../lib/values'
 import { DataTable } from '../components/DataTable'
 import { Card, Empty, PageHead, Section } from '../components/ui'
 
 function Mirror({ group }: { group: ReportGroup }) {
+  const c = t().conduct
   const cats = [...new Set([...Object.keys(group.made), ...Object.keys(group.received)])]
   const max = Math.max(1, ...cats.flatMap((c) => [group.made[c] ?? 0, group.received[c] ?? 0]))
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
   cats.sort((a, b) => (group.made[b] ?? 0) + (group.received[b] ?? 0) - (group.made[a] ?? 0) - (group.received[a] ?? 0))
 
   return (
-    <Card title={GAME_NAMES[group.game]} source={group.source}>
+    <Card title={gameName(group.game)} source={group.source}>
       {cats.length === 0 ? (
-        <Empty>Ni hiciste ni recibiste reportes</Empty>
+        <Empty>{c.noneEither}</Empty>
       ) : (
         <div className="mirror">
           <div className="mirror-head">
-            <span>Hechos por ti · {formatNumber(sum(group.made))}</span>
+            <span>{c.made(formatNumber(sum(group.made)))}</span>
             <span />
-            <span>Recibidos · {formatNumber(sum(group.received))}</span>
+            <span>{c.received(formatNumber(sum(group.received)))}</span>
           </div>
           {cats.map((c) => (
             <div className="mirror-row" key={c}>
@@ -42,6 +43,7 @@ function Mirror({ group }: { group: ReportGroup }) {
 }
 
 export function Conduct({ account }: { account: Account }) {
+  const c = t().conduct
   const penaltySources = account.datasets.filter((d) => d.game === 'conduct').map((d) => d.path)
   const penalties = [...account.penalties].sort(
     (a, b) => (parseDate(b.date_issued)?.getTime() ?? 0) - (parseDate(a.date_issued)?.getTime() ?? 0),
@@ -49,9 +51,9 @@ export function Conduct({ account }: { account: Account }) {
 
   return (
     <div className="enter">
-      <PageHead title="Conducta" sub="Sanciones que recibiste y el recuento de reportes que hiciste y recibiste en cada juego" />
+      <PageHead title={c.title} sub={c.sub} />
 
-      <Section title="Sanciones" source={penaltySources}>
+      <Section title={c.penalties} source={penaltySources}>
         {penalties.length ? (
           <Card>
             <div className="timeline">
@@ -63,12 +65,12 @@ export function Conduct({ account }: { account: Account }) {
                     <div className="tl-rail"><span className="dot" /></div>
                     <div className="tl-body">
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 500 }}>{label(str(p.restriction_type || p.restriction_reason)) || 'Sanción'}</span>
+                        <span style={{ fontWeight: 500 }}>{label(str(p.restriction_type || p.restriction_reason)) || c.penalty}</span>
                         <span className={`tag ${active ? 'accent' : ''}`}>{label(str(p.status))}</span>
                       </div>
                       <span className="secondary">
                         {[p.restriction_type ? p.restriction_reason : null, p.sentence, p.scope].map(str).filter(Boolean).map(label).join(' · ')}
-                        {p.is_manual === true && ' · Revisión manual'}
+                        {p.is_manual === true && c.manual}
                       </span>
                     </div>
                   </div>
@@ -77,23 +79,23 @@ export function Conduct({ account }: { account: Account }) {
             </div>
           </Card>
         ) : (
-          <Empty>Sin sanciones en tu historial</Empty>
+          <Empty>{c.noPenalties}</Empty>
         )}
       </Section>
 
-      <Section title="Reportes">
+      <Section title={c.reports}>
         {account.reports.length ? (
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(520px, 1fr))' }}>
             {account.reports.map((g) => <Mirror key={g.source} group={g} />)}
           </div>
         ) : (
-          <Empty>Tu export no incluye reportes</Empty>
+          <Empty>{c.noReports}</Empty>
         )}
       </Section>
 
       {penalties.length > 0 && (
-        <Section title="Todas las sanciones" source={penaltySources}>
-          <DataTable rows={penalties} filename="sanciones" />
+        <Section title={c.allPenalties} source={penaltySources}>
+          <DataTable rows={penalties} filename="penalties" />
         </Section>
       )}
     </div>

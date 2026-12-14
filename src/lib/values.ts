@@ -1,3 +1,5 @@
+import { locale } from '../i18n'
+
 export type Row = Record<string, unknown>
 
 export function isObject(v: unknown): v is Row {
@@ -41,31 +43,41 @@ export function parseDate(v: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-const dateTimeFmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
-const dateFmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' })
+const cache = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>()
+
+/** Cached Intl formatter for the active language. */
+export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `d:${locale()}:${JSON.stringify(options)}`
+  let f = cache.get(key) as Intl.DateTimeFormat | undefined
+  if (!f) cache.set(key, (f = new Intl.DateTimeFormat(locale(), options)))
+  return f
+}
+
+function numberFormat(options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+  const key = `n:${locale()}:${JSON.stringify(options)}`
+  let f = cache.get(key) as Intl.NumberFormat | undefined
+  if (!f) cache.set(key, (f = new Intl.NumberFormat(locale(), options)))
+  return f
+}
 
 export function formatDateTime(d: Date | null): string {
-  return d ? dateTimeFmt.format(d) : '—'
+  return d ? dateFormat({ dateStyle: 'medium', timeStyle: 'short' }).format(d) : '—'
 }
 
 export function formatDate(d: Date | null): string {
-  return d ? dateFmt.format(d) : '—'
+  return d ? dateFormat({ dateStyle: 'medium' }).format(d) : '—'
 }
 
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: currency || 'EUR' }).format(amount)
+    return numberFormat({ style: 'currency', currency: currency || 'EUR' }).format(amount)
   } catch {
     return `${amount.toFixed(2)} ${currency}`
   }
 }
 
 export function formatNumber(n: number): string {
-  return new Intl.NumberFormat('es-ES').format(n)
+  return numberFormat().format(n)
 }
 
-/** `ASSISTING_ENEMY_TEAM` → `Assisting enemy team` */
-export function humanize(key: string): string {
-  const s = key.replace(/_/g, ' ').toLowerCase()
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
+export { humanize } from '../i18n'

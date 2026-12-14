@@ -1,19 +1,23 @@
 import type { ExportFiles } from './zip'
 import { asObject, asRows, isObject, num, parseDate, str, type Row } from './values'
+import { humanize, t, type Messages } from '../i18n'
+
+export type DatasetTitle = keyof Messages['datasets']
 
 export type GameId = 'account' | 'lol' | 'tft' | 'valorant' | 'lor' | 'wildrift' | '2xko' | 'conduct' | 'support' | 'other'
 
-export const GAME_NAMES: Record<GameId, string> = {
-  account: 'Cuenta Riot',
+const GAME_TITLES: Partial<Record<GameId, string>> = {
   lol: 'League of Legends',
   tft: 'Teamfight Tactics',
   valorant: 'VALORANT',
   lor: 'Legends of Runeterra',
   wildrift: 'Wild Rift',
   '2xko': '2XKO',
-  conduct: 'Conducta',
-  support: 'Soporte',
-  other: 'Otros',
+}
+
+/** Game titles stay in English; the rest come from the active language. */
+export function gameName(id: GameId): string {
+  return GAME_TITLES[id] ?? t().games[id as 'account' | 'conduct' | 'support' | 'other']
 }
 
 /** Games that get their own page, in sidebar order. */
@@ -41,7 +45,8 @@ export interface Dataset {
   game: GameId
   /** File name without extension, game prefix and `_uc` suffix: `match_history`. */
   name: string
-  title: string
+  /** Known kind of file, translated with `datasetTitle`. */
+  titleKey: DatasetTitle | null
   size: number
   data: unknown
   /** Set when the file is a list of records (or a map of records, like Zendesk). */
@@ -51,26 +56,26 @@ export interface Dataset {
   empty: boolean
 }
 
-const TITLES: [RegExp, string][] = [
-  [/^account_info$/, 'Datos de la cuenta'],
-  [/^atlas_login_event|login_event|login_history/, 'Inicios de sesión'],
-  [/^account_audit_events/, 'Cambios en la cuenta'],
-  [/^summoner$/, 'Invocador'],
-  [/^clash$/, 'Clash'],
-  [/grouped_reports$|^reports$/, 'Reportes'],
-  [/^rp_purchase_history/, 'Compras de RP'],
-  [/^store_transactions/, 'Transacciones de la tienda'],
-  [/^penalty_history|penalt/, 'Sanciones'],
-  [/^zendesk_tickets|tickets/, 'Tickets de soporte'],
-  [/match_history/, 'Historial de partidas'],
-  [/payment/, 'Pagos con dinero real'],
-  [/purchase/, 'Compras en el juego'],
-  [/audio_transcripts|transcript/, 'Transcripciones de voz'],
-  [/chat/, 'Chat'],
-  [/currency/, 'Divisas'],
-  [/inventory/, 'Inventario'],
-  [/mission|progression/, 'Progreso'],
-  [/reward/, 'Recompensas'],
+const TITLES: [RegExp, DatasetTitle][] = [
+  [/^account_info$/, 'accountInfo'],
+  [/^atlas_login_event|login_event|login_history/, 'logins'],
+  [/^account_audit_events/, 'audit'],
+  [/^summoner$/, 'summoner'],
+  [/^clash$/, 'clash'],
+  [/grouped_reports$|^reports$/, 'reports'],
+  [/^rp_purchase_history/, 'rpPurchases'],
+  [/^store_transactions/, 'store'],
+  [/^penalty_history|penalt/, 'penalties'],
+  [/^zendesk_tickets|tickets/, 'tickets'],
+  [/match_history/, 'matches'],
+  [/payment/, 'payments'],
+  [/purchase/, 'purchases'],
+  [/audio_transcripts|transcript/, 'transcripts'],
+  [/chat/, 'chat'],
+  [/currency/, 'currency'],
+  [/inventory/, 'inventory'],
+  [/mission|progression/, 'progression'],
+  [/reward/, 'rewards'],
 ]
 
 const GAME_PREFIX = /^(2xko|lor|valorant|wildrift|tft|league|lol)_/
@@ -84,10 +89,13 @@ export function normalizeName(path: string): string {
     .replace(/_uc$/, '')
 }
 
-export function titleFor(name: string): string {
-  for (const [re, title] of TITLES) if (re.test(name)) return title
-  const s = name.replace(/_/g, ' ')
-  return s.charAt(0).toUpperCase() + s.slice(1)
+export function titleKeyFor(name: string): DatasetTitle | null {
+  for (const [re, key] of TITLES) if (re.test(name)) return key
+  return null
+}
+
+export function datasetTitle(ds: Pick<Dataset, 'titleKey' | 'name'>): string {
+  return ds.titleKey ? t().datasets[ds.titleKey] : humanize(ds.name)
 }
 
 export function gameFor(path: string): GameId {
@@ -260,7 +268,7 @@ export function summarizeMatches(ds: Dataset): MatchSummary | null {
   let seconds = 0
   let timed = 0
   for (const row of ds.rows) {
-    const outcome = str(row.game_outcome ?? row.outcome ?? row.result) || 'Desconocido'
+    const outcome = str(row.game_outcome ?? row.outcome ?? row.result) || 'UNKNOWN'
     outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1)
     const start = parseDate(row.game_start_time_utc ?? row.start_time)
     const end = parseDate(row.game_end_time_utc ?? row.end_time)
@@ -335,7 +343,7 @@ export function buildAccount(files: ExportFiles): Account {
       path: file.path,
       game: gameFor(file.path),
       name,
-      title: titleFor(name),
+      titleKey: titleKeyFor(name),
       size: file.size,
       data: file.data,
       ...shape(file.data),

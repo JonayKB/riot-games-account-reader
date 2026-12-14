@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { FileJson, Inbox } from 'lucide-react'
+import { t } from '../i18n'
 
 /** The product's signature: every block cites the zip file it comes from. */
 export function Source({ paths }: { paths: string | string[] }) {
@@ -14,7 +15,7 @@ export function Source({ paths }: { paths: string | string[] }) {
           <span>{p}</span>
         </span>
       ))}
-      {list.length > shown.length && <span className="source">y {list.length - shown.length} más</span>}
+      {list.length > shown.length && <span className="source">{t().common.andMore(list.length - shown.length)}</span>}
     </div>
   )
 }

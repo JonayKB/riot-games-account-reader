@@ -343,3 +343,31 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
   .sidebar { position: static; height: auto; }
   .main { padding: 24px 16px 48px; }
 }
+
+/* ---------- Language, legal, unofficial copy ---------- */
+
+.lang-select { position: relative; display: inline-flex; align-items: center; }
+.lang-select svg { position: absolute; left: 10px; color: var(--text-3); pointer-events: none; }
+.lang-select .select { padding-left: 32px; }
+.landing-top { position: fixed; top: 24px; right: 32px; z-index: 2; }
+
+.legal { max-width: 760px; margin: 0 auto; padding: 48px 32px 96px; }
+.legal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px; }
+.legal-section { margin-top: 32px; }
+.legal-section p { color: var(--text-2); line-height: 24px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.legal-note { margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--text-2); }
+
+.legal-footer { display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 16px; color: var(--text-3); }
+.legal-footer p { margin: 0; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.legal-links .text-button { font-size: 12px; color: var(--text-3); }
+.legal-links .text-button:hover { color: var(--text); }
+.landing-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 32px; background: linear-gradient(transparent, var(--bg) 40%); }
+.landing-footer .legal-footer { max-width: 1200px; margin: 0 auto; }
+@media (max-width: 960px) { .landing-footer { position: static; background: none; } }
+
+.unofficial {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 16px; background: #3a1d1e; color: #ffd8d9; font-size: 13px; border-bottom: 1px solid rgb(229 72 77 / 0.4);
+}
+.unofficial a { color: #ffd8d9; text-decoration: underline; }

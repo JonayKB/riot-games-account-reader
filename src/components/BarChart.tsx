@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { formatNumber } from '../lib/values'
+import { t } from '../i18n'
 
 export interface Bar {
   key: string
@@ -57,7 +58,7 @@ export function BarChart({ bars, height = 300, format = formatNumber, unit = '' 
 
   return (
     <div className="chart" ref={ref} onMouseLeave={() => setHover(null)}>
-      <svg height={height} role="img" aria-label={`Gráfico de barras, máximo ${format(bars[peak].value)}${unit} en ${bars[peak].label}`}>
+      <svg height={height} role="img" aria-label={t().common.barChart(`${format(bars[peak].value)}${unit}`, bars[peak].label)}>
         {ticks.map((t) => (
           <g key={t}>
             <line className="grid-line" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />

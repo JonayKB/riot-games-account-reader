@@ -2,7 +2,9 @@
 
 Visor para el export de datos personales de una cuenta de Riot Games. Abres el `.zip` que te envía Riot y puedes recorrer los chats, compras, inicios de sesión, sanciones, reportes, tickets de soporte y el historial de cada juego sin abrir cientos de JSON a mano.
 
-**Web:** https://jonaykb.github.io/riot-games-account-reader/
+**Web:** https://riot.jonaykb.com/
+
+Disponible en español, inglés, francés, alemán y portugués (se detecta el idioma del navegador y se puede cambiar).
 
 ## Privacidad
 
@@ -38,4 +40,8 @@ pnpm build    # build estática en dist/
 
 Vite + React + TypeScript, `fflate` para descomprimir y `@tanstack/react-virtual` para tablas grandes. Cada push a `main` se despliega en GitHub Pages con `.github/workflows/deploy.yml`.
 
-Proyecto independiente, sin relación con Riot Games.
+## Licencia
+
+© 2026 JonayKB. Todos los derechos reservados. El código es visible pero **no es software libre**: no se permite copiarlo, modificarlo, redistribuirlo ni publicarlo en otro dominio sin permiso por escrito. Consulta [LICENSE](LICENSE).
+
+Riot Account Reader isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

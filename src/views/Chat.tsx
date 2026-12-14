@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { Account, ChatGame, ChatMessage } from '../lib/model'
-import { GAME_NAMES } from '../lib/model'
-import { label } from '../lib/labels'
-import { formatDate, formatNumber } from '../lib/values'
+import { gameName } from '../lib/model'
+import { label, t } from '../i18n'
+import { dateFormat, formatDate, formatNumber } from '../lib/values'
 import { Card, Empty, Highlight, PageHead, Source } from '../components/ui'
 
-const timeFmt = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const PHASE_ORDER = ['pre_game', 'in_game', 'post_game']
 
 function Transcript({ game, me, query }: { game: ChatGame; me: string; query: string }) {
+  const c = t().chat
+  const timeFmt = dateFormat({ hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const phases = useMemo(() => {
     const groups = new Map<string, ChatMessage[]>()
     for (const m of game.messages) groups.set(m.phase, [...(groups.get(m.phase) ?? []), m])
@@ -24,20 +25,20 @@ function Transcript({ game, me, query }: { game: ChatGame; me: string; query: st
     <div className="card transcript">
       <div className="transcript-head">
         <div style={{ minWidth: 0 }}>
-          <h2 className="card-title">Partida {game.gameId}</h2>
+          <h2 className="card-title">{c.match(game.gameId)}</h2>
           <Source paths={game.source} />
         </div>
         <div className="secondary num" style={{ textAlign: 'right' }}>
           {formatDate(game.date)}
-          {game.platform && <div className="muted mono" style={{ fontSize: 12 }}>{game.platform} · {GAME_NAMES[game.game]}</div>}
+          {game.platform && <div className="muted mono" style={{ fontSize: 12 }}>{game.platform} · {gameName(game.game)}</div>}
         </div>
       </div>
       {game.messages.length === 0 ? (
-        <div style={{ padding: 20 }}><Empty>No escribiste nada en esta partida</Empty></div>
+        <div style={{ padding: 20 }}><Empty>{c.silent}</Empty></div>
       ) : (
         phases.map(([phase, messages]) => (
           <div key={phase}>
-            <div className="phase">{label(phase) || 'Mensajes'}</div>
+            <div className="phase">{phase ? label(phase) : c.messagesFallback}</div>
             <div className="msgs">
               {messages.map((m, i) => (
                 <div className="msg" key={i}>
@@ -58,6 +59,7 @@ function Transcript({ game, me, query }: { game: ChatGame; me: string; query: st
 }
 
 export function Chat({ account }: { account: Account }) {
+  const c = t().chat
   const [hideEmpty, setHideEmpty] = useState(true)
   const [query, setQuery] = useState('')
   const [gameFilter, setGameFilter] = useState('')
@@ -84,8 +86,8 @@ export function Chat({ account }: { account: Account }) {
   if (!account.chat.length) {
     return (
       <div className="enter">
-        <PageHead title="Chat" />
-        <Empty>Tu export no incluye registros de chat</Empty>
+        <PageHead title={c.title} />
+        <Empty>{c.none}</Empty>
       </div>
     )
   }
@@ -93,11 +95,11 @@ export function Chat({ account }: { account: Account }) {
   return (
     <div className="enter">
       <PageHead
-        title="Chat"
-        sub={`${formatNumber(total)} mensajes en ${games.length} partidas${gameIds.length > 1 ? ` de ${gameIds.map((g) => GAME_NAMES[g]).join(' y ')}` : ''}. Riot guarda el chat de los últimos 3 meses o de tus últimas 100 partidas, solo lo que escribiste tú`}
+        title={c.title}
+        sub={c.sub(formatNumber(total), games.length, gameIds.length > 1 ? gameIds.map(gameName).join(c.and) : '')}
         actions={
           <div className="secondary mono" style={{ fontSize: 12, textAlign: 'right' }}>
-            {channels.map(([c, n]) => <div key={c}>{label(c)} {formatNumber(n)}</div>)}
+            {channels.map(([ch, n]) => <div key={ch}>{label(ch)} {formatNumber(n)}</div>)}
           </div>
         }
       />
@@ -106,19 +108,19 @@ export function Chat({ account }: { account: Account }) {
           <div className="toolbar" style={{ padding: 4 }}>
             <label className="search" style={{ maxWidth: 'none' }}>
               <Search size={16} strokeWidth={1.5} aria-hidden />
-              <input className="input" placeholder="Buscar mensajes" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="input" placeholder={c.searchMessages} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             {gameIds.length > 1 && (
-              <select className="select" value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} aria-label="Filtrar por juego">
-                <option value="">Todos</option>
-                {gameIds.map((g) => <option key={g} value={g}>{GAME_NAMES[g]}</option>)}
+              <select className="select" value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} aria-label={c.filterGame}>
+                <option value="">{c.all}</option>
+                {gameIds.map((g) => <option key={g} value={g}>{gameName(g)}</option>)}
               </select>
             )}
           </div>
           {!q && (
             <label className="fineprint" style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 8px 8px' }}>
               <input type="checkbox" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
-              Ocultar partidas sin mensajes ({games.length - games.filter((g) => g.messages.length).length})
+              {c.hideEmpty(games.length - games.filter((g) => g.messages.length).length)}
             </label>
           )}
           <div className="chat-list-items">
@@ -131,20 +133,20 @@ export function Chat({ account }: { account: Account }) {
                   </button>
                 ))
               ) : (
-                <p className="muted" style={{ padding: 8 }}>Ningún mensaje contiene «{q}»</p>
+                <p className="muted" style={{ padding: 8 }}>{c.noHits(q)}</p>
               )
             ) : (
               list.map((g) => (
                 <button key={g.source + g.gameId} className="chat-item" type="button" onClick={() => setSelectedId(g.gameId)} aria-current={selected?.gameId === g.gameId}>
                   <span className="when num">{formatDate(g.date)}{gameIds.length > 1 && <span className="muted mono" style={{ fontSize: 12, fontWeight: 400, marginLeft: 8 }}>{g.game.toUpperCase()}</span>}</span>
                   <span className="muted mono" style={{ fontSize: 12 }}>{g.messages.length}</span>
-                  <span className="preview">{g.messages[0]?.text ?? 'Sin mensajes'}</span>
+                  <span className="preview">{g.messages[0]?.text ?? c.noMessages}</span>
                 </button>
               ))
             )}
           </div>
         </Card>
-        {selected ? <Transcript game={selected} me={account.riotId} query={q} /> : <Empty>Elige una partida</Empty>}
+        {selected ? <Transcript game={selected} me={account.riotId} query={q} /> : <Empty>{c.pick}</Empty>}
       </div>
     </div>
   )

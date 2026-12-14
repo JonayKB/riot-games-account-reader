@@ -5,6 +5,7 @@ import { DataTable } from '../components/DataTable'
 import { RecordView } from '../components/Record'
 import { Card, Empty, PageHead } from '../components/ui'
 import { asRows, formatNumber } from '../lib/values'
+import { t } from '../i18n'
 
 const MAX_JSON = 400_000
 
@@ -15,6 +16,7 @@ function size(bytes: number) {
 }
 
 export function Files({ account }: { account: Account }) {
+  const f = t().files
   const files = useMemo(() => [...account.files.values()].sort((a, b) => a.path.localeCompare(b.path)), [account.files])
   const [path, setPath] = useState(files.find((f) => f.size > 2)?.path ?? files[0]?.path)
   const [raw, setRaw] = useState(false)
@@ -32,7 +34,7 @@ export function Files({ account }: { account: Account }) {
   const text = useMemo(() => {
     if (!file) return ''
     const s = typeof file.data === 'string' ? file.data : JSON.stringify(file.data, null, 2)
-    return s.length > MAX_JSON ? `${s.slice(0, MAX_JSON)}\n\n… recortado, descarga el archivo para verlo entero` : s
+    return s.length > MAX_JSON ? `${s.slice(0, MAX_JSON)}\n\n${f.truncated}` : s
   }, [file])
 
   function download() {
@@ -41,7 +43,7 @@ export function Files({ account }: { account: Account }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = file.path.split('/').pop() ?? 'archivo.json'
+    a.download = file.path.split('/').pop() ?? 'file.json'
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -51,17 +53,17 @@ export function Files({ account }: { account: Account }) {
 
   return (
     <div className="enter">
-      <PageHead title="Archivos" sub={`Los ${formatNumber(files.length)} archivos del zip tal y como vienen`} />
+      <PageHead title={f.title} sub={f.sub(formatNumber(files.length))} />
       <div className="files">
         <Card className="file-list">
           {groups.map(([folder, list]) => (
             <div key={folder}>
               <div className="file-group mono">{folder}/ <span className="muted">{list.length}</span></div>
-              {list.map((f) => (
-                <button key={f.path} className="file-item" type="button" aria-current={f.path === path} onClick={() => setPath(f.path)} title={f.path}>
-                  {f.isJson ? <FileJson size={16} strokeWidth={1.5} aria-hidden /> : <FileText size={16} strokeWidth={1.5} aria-hidden />}
-                  <span className="name">{f.path.split('/').pop()}</span>
-                  <span className="size">{size(f.size)}</span>
+              {list.map((file) => (
+                <button key={file.path} className="file-item" type="button" aria-current={file.path === path} onClick={() => setPath(file.path)} title={file.path}>
+                  {file.isJson ? <FileJson size={16} strokeWidth={1.5} aria-hidden /> : <FileText size={16} strokeWidth={1.5} aria-hidden />}
+                  <span className="name">{file.path.split('/').pop()}</span>
+                  <span className="size">{size(file.size)}</span>
                 </button>
               ))}
             </div>
@@ -73,22 +75,22 @@ export function Files({ account }: { account: Account }) {
             actions={
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="button" type="button" aria-pressed={raw} onClick={() => setRaw((v) => !v)}>JSON</button>
-                <button className="button" type="button" onClick={download}>Descargar</button>
+                <button className="button" type="button" onClick={download}>{t().common.download}</button>
               </div>
             }
           >
             {raw || (!rows.length && !record) ? (
               <pre className="json">{text}</pre>
             ) : rows.length ? (
-              <DataTable rows={rows} filename={file.path.split('/').pop()?.replace(/\.json$/, '') ?? 'datos'} />
+              <DataTable rows={rows} filename={file.path.split('/').pop()?.replace(/\.json$/, '') ?? 'data'} />
             ) : record && Object.keys(record).length ? (
               <RecordView record={record} />
             ) : (
-              <Empty>Archivo vacío</Empty>
+              <Empty>{f.emptyFile}</Empty>
             )}
           </Card>
         ) : (
-          <Empty>Elige un archivo</Empty>
+          <Empty>{f.pick}</Empty>
         )}
       </div>
     </div>

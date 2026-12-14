@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Account } from '../lib/model'
-import { GAME_NAMES } from '../lib/model'
-import { label } from '../lib/labels'
+import { datasetTitle, gameName } from '../lib/model'
+import { label, t } from '../i18n'
 import { yearlyBars } from '../lib/series'
 import { formatDateTime, formatMoney, formatNumber, num, str, type Row } from '../lib/values'
 import { ChartCard } from '../components/ChartCard'
@@ -10,6 +10,8 @@ import { Card, Empty, PageHead, RankList, Section, Stat } from '../components/ui
 import { totalsByCurrency } from './Overview'
 
 export function Spending({ account }: { account: Account }) {
+  const s = t().spending
+  const o = t().overview
   const totals = totalsByCurrency(account)
   const main = totals[0]?.[0] ?? 'EUR'
   const paymentSources = [...new Set(account.payments.map((p) => p.source))]
@@ -22,22 +24,22 @@ export function Spending({ account }: { account: Account }) {
   const paymentRows = useMemo(
     () =>
       account.payments.map((p) => ({
-        fecha: p.date?.toISOString() ?? null,
-        juego: GAME_NAMES[p.game],
-        importe: p.amount,
-        moneda: p.currency,
-        metodo: p.method,
-        detalle: p.detail,
+        date: p.date?.toISOString() ?? null,
+        game: gameName(p.game),
+        amount: p.amount,
+        currency: p.currency,
+        method: p.method,
+        detail: p.detail,
       })),
     [account.payments],
   )
   const paymentColumns: Column[] = [
-    { key: 'fecha', label: 'Fecha', width: 180, render: (_v, r) => formatDateTime(r.fecha ? new Date(str(r.fecha)) : null) },
-    { key: 'juego', label: 'Juego', width: 180 },
-    { key: 'importe', label: 'Importe', align: 'right', width: 120, render: (_v, r) => formatMoney(num(r.importe) ?? 0, str(r.moneda)) },
-    { key: 'moneda', label: 'Moneda', width: 96 },
-    { key: 'metodo', label: 'Método', width: 140 },
-    { key: 'detalle', label: 'Detalle', width: 220 },
+    { key: 'date', label: s.date, width: 180, render: (_v, r) => formatDateTime(r.date ? new Date(str(r.date)) : null) },
+    { key: 'game', label: s.game, width: 180 },
+    { key: 'amount', label: s.amount, align: 'right', width: 120, render: (_v, r) => formatMoney(num(r.amount) ?? 0, str(r.currency)) },
+    { key: 'currency', label: s.currency, width: 96 },
+    { key: 'method', label: s.method, width: 140 },
+    { key: 'detail', label: s.detail, width: 220 },
   ]
 
   const store = account.datasets.filter((d) => d.rows && /store_transactions/.test(d.name))
@@ -57,42 +59,42 @@ export function Spending({ account }: { account: Account }) {
 
   return (
     <div className="enter">
-      <PageHead title="Compras y pagos" sub="Lo que pagaste con dinero real y en qué gastaste la moneda de cada juego" />
+      <PageHead title={s.title} sub={s.sub} />
 
       <div className="grid stats">
-        <Stat label="Pagado con dinero real" value={totals.length ? formatMoney(totals[0][1], totals[0][0]) : '—'} note={`${account.payments.length} pagos`} />
-        <Stat label="RP gastados en la tienda" value={formatNumber(rpSpent)} note={`${formatNumber(storeRows.length)} transacciones`} />
-        <Stat label="Reembolsos" value={formatNumber(refunds)} note="En la tienda de League of Legends" />
-        <Stat label="Compras en otros juegos" value={formatNumber(otherPurchases.reduce((n, d) => n + (d.rows?.length ?? 0), 0))} note={otherPurchases.map((d) => GAME_NAMES[d.game]).join(', ') || 'Ninguna'} />
+        <Stat label={o.paid} value={totals.length ? formatMoney(totals[0][1], totals[0][0]) : '—'} note={o.payments(account.payments.length)} />
+        <Stat label={s.rpSpent} value={formatNumber(rpSpent)} note={s.transactions(formatNumber(storeRows.length))} />
+        <Stat label={s.refunds} value={formatNumber(refunds)} note={s.refundsNote} />
+        <Stat label={s.otherPurchases} value={formatNumber(otherPurchases.reduce((n, d) => n + (d.rows?.length ?? 0), 0))} note={otherPurchases.map((d) => gameName(d.game)).join(', ') || s.none} />
       </div>
 
       <div className="grid split" style={{ marginTop: 16 }}>
         {bars.length ? (
-          <ChartCard title={`Pagos por año (${main})`} source={paymentSources} bars={bars} format={(n) => formatMoney(n, main)} height={280} />
+          <ChartCard title={s.byYear(main)} source={paymentSources} bars={bars} format={(n) => formatMoney(n, main)} height={280} />
         ) : (
-          <Card title="Pagos por año"><Empty>Sin pagos con dinero real</Empty></Card>
+          <Card title={s.byYearPlain}><Empty>{o.noRealPayments}</Empty></Card>
         )}
-        <Card title="Tipos de transacción en la tienda" source={store.map((d) => d.path)}>
+        <Card title={s.storeTypes} source={store.map((d) => d.path)}>
           {storeTypes.length ? (
             <RankList items={storeTypes.slice(0, 8).map(([t, n]) => ({ key: t, name: label(t), value: n }))} format={formatNumber} />
           ) : (
-            <Empty>Sin transacciones de tienda</Empty>
+            <Empty>{s.noStore}</Empty>
           )}
         </Card>
       </div>
 
-      <Section title="Pagos con dinero real" source={paymentSources}>
-        <DataTable rows={paymentRows} columns={paymentColumns} filename="pagos" filters={['juego', 'metodo']} empty="Sin pagos" />
+      <Section title={s.paymentsTable} source={paymentSources}>
+        <DataTable rows={paymentRows} columns={paymentColumns} filename="payments" filters={['game', 'method']} empty={s.noPayments} />
       </Section>
 
       {store.length > 0 && (
-        <Section title="Tienda de League of Legends" source={store.map((d) => d.path)}>
-          <DataTable rows={storeRows} filename="tienda-lol" filters={['type', 'is_refunded']} />
+        <Section title={s.lolStore} source={store.map((d) => d.path)}>
+          <DataTable rows={storeRows} filename="lol-store" filters={['type', 'is_refunded']} />
         </Section>
       )}
 
       {otherPurchases.map((d) => (
-        <Section key={d.key} title={`${d.title} · ${GAME_NAMES[d.game]}`} source={d.path}>
+        <Section key={d.key} title={`${datasetTitle(d)} · ${gameName(d.game)}`} source={d.path}>
           <DataTable rows={d.rows ?? []} filename={d.name} />
         </Section>
       ))}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
-import { buildAccount, gameFor, normalizeName, titleFor } from './model'
+import { buildAccount, gameFor, normalizeName, titleKeyFor } from './model'
 import { readExportZip } from './zip'
 import { parseDate } from './values'
 
@@ -56,7 +56,7 @@ describe('model', () => {
     expect(normalizeName('riotAccount/atlas_login_event_uc.json')).toBe('atlas_login_event')
     expect(normalizeName('leagueoflegends/Grouped_Reports.json')).toBe('grouped_reports')
     expect(normalizeName('2XKO/2xko_game_match_history_uc.json')).toBe('game_match_history')
-    expect(titleFor('game_match_history')).toBe('Historial de partidas')
+    expect(titleKeyFor('game_match_history')).toBe('matches')
     expect(gameFor('2XKO/x.json')).toBe('2xko')
     expect(gameFor('2xko/x.json')).toBe('2xko')
     expect(gameFor('newgame/x.json')).toBe('other')

@@ -1,6 +1,6 @@
 import type { Account, Dataset, GameId } from '../lib/model'
-import { GAME_NAMES, summarizeMatches } from '../lib/model'
-import { label } from '../lib/labels'
+import { datasetTitle, gameName, summarizeMatches } from '../lib/model'
+import { label, t } from '../i18n'
 import { monthlyBars } from '../lib/series'
 import { formatDate, formatNumber, parseDate } from '../lib/values'
 import { ChartCard } from '../components/ChartCard'
@@ -13,6 +13,7 @@ import type { Route } from '../App'
 export const isChatFile = (d: Dataset) => /\/(successes|failures)\//.test(d.key) || /chat_logs_v2/.test(d.key)
 
 function MatchBlock({ ds }: { ds: Dataset }) {
+  const g = t().game
   const s = summarizeMatches(ds)
   if (!s) return null
   const bars = monthlyBars((ds.rows ?? []).map((r) => ({ date: parseDate(r.game_start_time_utc ?? r.game_end_time_utc ?? r.start_time) })))
@@ -23,21 +24,21 @@ function MatchBlock({ ds }: { ds: Dataset }) {
   return (
     <>
       <div className="grid stats" style={{ marginBottom: 16 }}>
-        <Stat label="Partidas" value={formatNumber(s.total)} note={`${formatDate(s.first)} – ${formatDate(s.last)}`} />
-        {decidedTotal > 0 && <Stat label="Porcentaje de victorias" value={`${Math.round((wins / decidedTotal) * 100)} %`} note={`${formatNumber(wins)} de ${formatNumber(decidedTotal)} con resultado`} />}
-        {s.hours !== null && <Stat label="Tiempo jugado" value={`${formatNumber(Math.round(s.hours))} h`} note="Según la duración de cada partida" />}
-        <Stat label="Resultados" value={formatNumber(s.outcomes.length)} note={s.outcomes.map(([o, n]) => `${label(o)} ${formatNumber(n)}`).join(' · ')} />
+        <Stat label={g.matches} value={formatNumber(s.total)} note={`${formatDate(s.first)} – ${formatDate(s.last)}`} />
+        {decidedTotal > 0 && <Stat label={g.winRate} value={`${Math.round((wins / decidedTotal) * 100)} %`} note={g.winRateNote(formatNumber(wins), formatNumber(decidedTotal))} />}
+        {s.hours !== null && <Stat label={g.played} value={t().common.hours(formatNumber(Math.round(s.hours)))} note={g.playedNote} />}
+        <Stat label={g.outcomes} value={formatNumber(s.outcomes.length)} note={s.outcomes.map(([o, n]) => `${label(o)} ${formatNumber(n)}`).join(' · ')} />
       </div>
-      {bars.length > 1 && <div style={{ marginBottom: 16 }}><ChartCard title="Partidas por mes" bars={bars} height={240} /></div>}
+      {bars.length > 1 && <div style={{ marginBottom: 16 }}><ChartCard title={g.byMonth} bars={bars} height={240} /></div>}
     </>
   )
 }
 
 function DatasetSection({ ds }: { ds: Dataset }) {
   return (
-    <Section title={ds.title} source={ds.path}>
+    <Section title={datasetTitle(ds)} source={ds.path}>
       {ds.empty ? (
-        <Empty>Este archivo viene vacío en tu export</Empty>
+        <Empty>{t().game.emptyFile}</Empty>
       ) : ds.rows ? (
         <>
           <MatchBlock ds={ds} />
@@ -53,6 +54,7 @@ function DatasetSection({ ds }: { ds: Dataset }) {
 }
 
 export function GamePage({ account, game, go }: { account: Account; game: GameId; go: (r: Route) => void }) {
+  const g = t().game
   const all = account.datasets.filter((d) => d.game === game)
   const chatFiles = all.filter(isChatFile)
   const datasets = all.filter((d) => !isChatFile(d))
@@ -62,30 +64,30 @@ export function GamePage({ account, game, go }: { account: Account; game: GameId
   return (
     <div className="enter">
       <PageHead
-        title={GAME_NAMES[game]}
-        sub={`${withData.length} ${withData.length === 1 ? 'archivo con datos' : 'archivos con datos'}${empty.length ? ` · ${empty.length} vacíos` : ''}`}
+        title={gameName(game)}
+        sub={`${g.withData(withData.length)}${empty.length ? g.emptyCount(empty.length) : ''}`}
       />
 
       {chatFiles.length > 0 && (
         <Card
-          title="Chat de partidas"
+          title={g.chatFiles}
           source={`${chatFiles[0].path.split('/').slice(0, -1).join('/')}/`}
-          actions={<button className="button" type="button" onClick={() => go('chat')}>Abrir chat</button>}
+          actions={<button className="button" type="button" onClick={() => go('chat')}>{g.openChat}</button>}
         >
-          <span className="secondary">{formatNumber(chatFiles.length)} archivos, uno por partida</span>
+          <span className="secondary">{g.chatFilesNote(formatNumber(chatFiles.length))}</span>
         </Card>
       )}
 
       {withData.map((d) => <DatasetSection key={d.key} ds={d} />)}
 
       {empty.length > 0 && (
-        <Section title="Sin datos en tu export">
+        <Section title={g.noData}>
           <Card>
-            <p className="secondary" style={{ margin: '0 0 12px' }}>Riot incluye estos archivos para todas las cuentas aunque no tengas actividad en ellos</p>
+            <p className="secondary" style={{ margin: '0 0 12px' }}>{g.noDataNote}</p>
             <div className="sources" style={{ flexDirection: 'column' }}>
               {empty.map((d) => (
                 <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
-                  <span>{d.title}</span>
+                  <span>{datasetTitle(d)}</span>
                   <Source paths={d.path} />
                 </div>
               ))}
@@ -94,7 +96,7 @@ export function GamePage({ account, game, go }: { account: Account; game: GameId
         </Section>
       )}
 
-      {!all.length && <Empty>Tu export no incluye datos de {GAME_NAMES[game]}</Empty>}
+      {!all.length && <Empty>{g.noGameData(gameName(game))}</Empty>}
     </div>
   )
 }

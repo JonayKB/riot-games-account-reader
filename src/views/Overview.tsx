@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Account, GameId } from '../lib/model'
-import { GAME_NAMES } from '../lib/model'
-import { label } from '../lib/labels'
+import { gameName } from '../lib/model'
+import { label, t } from '../i18n'
 import { monthlyBars } from '../lib/series'
 import { formatDate, formatMoney, formatNumber, parseDate, str } from '../lib/values'
 import { ChartCard } from '../components/ChartCard'
@@ -15,6 +15,8 @@ export function totalsByCurrency(account: Account) {
 }
 
 export function Overview({ account, go }: { account: Account; go: (r: Route) => void }) {
+  const m = t()
+  const o = m.overview
   const loginBars = useMemo(
     () => monthlyBars(account.logins.map((r) => ({ date: parseDate(r.event_time_utc ?? r.timestamp ?? r.date) }))),
     [account.logins],
@@ -23,7 +25,7 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
   const spend = totalsByCurrency(account)
   const messages = account.chat.reduce((n, g) => n + g.messages.length, 0)
   const chatGames = account.chat.filter((g) => g.messages.length).length
-  const matches = account.matches.reduce((n, m) => n + m.total, 0)
+  const matches = account.matches.reduce((n, x) => n + x.total, 0)
   const activePenalties = account.penalties.filter((p) => str(p.status) === 'ACTIVE').length
 
   const mainCurrency = spend[0]?.[0] ?? 'EUR'
@@ -34,65 +36,64 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
   }, [account.payments, mainCurrency])
 
   const loginSource = account.datasets.filter((d) => d.game === 'account' && /login/.test(d.name)).map((d) => d.path)
-  const firstLogin = loginBars.length ? loginBars[0].label : null
-  const files = account.files.size
+  const firstLogin = loginBars.length ? loginBars[0].label : ''
 
   return (
     <div className="enter">
       <PageHead
-        title={account.riotId || 'Tu cuenta'}
-        sub={`Export de datos personales · ${formatNumber(files)} archivos${account.platform ? ` · ${account.platform}` : ''}`}
+        title={account.riotId || o.yourAccount}
+        sub={`${o.sub(formatNumber(account.files.size))}${account.platform ? ` · ${account.platform}` : ''}`}
       />
 
       <div className="grid stats">
         <Stat
-          label="Pagado con dinero real"
+          label={o.paid}
           value={spend.length ? formatMoney(spend[0][1], spend[0][0]) : '—'}
-          note={spend.length ? `${account.payments.length} pagos${spend.length > 1 ? ` · también ${spend.slice(1).map(([c, v]) => formatMoney(v, c)).join(', ')}` : ''}` : 'Sin pagos en el export'}
+          note={spend.length ? `${o.payments(account.payments.length)}${spend.length > 1 ? o.alsoPaid(spend.slice(1).map(([c, v]) => formatMoney(v, c)).join(', ')) : ''}` : o.noPayments}
         />
-        <Stat label="Partidas registradas" value={formatNumber(matches)} note={account.matches.length ? account.matches.map((m) => GAME_NAMES[m.game]).join(', ') : 'Sin historial de partidas'} />
-        <Stat label="Mensajes de chat" value={formatNumber(messages)} note={`En ${chatGames} de ${account.chat.length} partidas`} />
+        <Stat label={o.matches} value={formatNumber(matches)} note={account.matches.length ? account.matches.map((x) => gameName(x.game)).join(', ') : o.noMatches} />
+        <Stat label={o.messages} value={formatNumber(messages)} note={o.inGames(chatGames, account.chat.length)} />
         <Stat
-          label="Sanciones"
+          label={o.penalties}
           value={formatNumber(account.penalties.length)}
-          note={account.penalties.length ? (activePenalties ? `${activePenalties} activas` : 'Ninguna activa') : 'Historial limpio'}
+          note={account.penalties.length ? (activePenalties ? o.active(activePenalties) : o.noneActive) : o.clean}
         />
       </div>
 
       <div className="grid split" style={{ marginTop: 16 }}>
         {loginBars.length ? (
           <ChartCard
-            title="Eventos de sesión por mes"
+            title={o.sessionsByMonth}
             source={loginSource}
             bars={loginBars}
             height={320}
-            extra={<p className="secondary" style={{ margin: '-8px 0 16px' }}>{formatNumber(account.logins.length)} eventos desde {firstLogin}</p>}
+            extra={<p className="secondary" style={{ margin: '-8px 0 16px' }}>{o.eventsSince(formatNumber(account.logins.length), firstLogin)}</p>}
           />
         ) : (
-          <Card title="Eventos de sesión por mes"><Empty>Tu export no incluye historial de inicios de sesión</Empty></Card>
+          <Card title={o.sessionsByMonth}><Empty>{o.noLogins}</Empty></Card>
         )}
-        <Card title="Pagado por juego" source={[...new Set(account.payments.map((p) => p.source))]}>
+        <Card title={o.paidByGame} source={[...new Set(account.payments.map((p) => p.source))]}>
           {perGame.length ? (
-            <RankList items={perGame.map(([g, n]) => ({ key: g, name: GAME_NAMES[g], value: n }))} format={(n) => formatMoney(n, mainCurrency)} />
+            <RankList items={perGame.map(([g, n]) => ({ key: g, name: gameName(g), value: n }))} format={(n) => formatMoney(n, mainCurrency)} />
           ) : (
-            <Empty>Sin pagos con dinero real</Empty>
+            <Empty>{o.noRealPayments}</Empty>
           )}
         </Card>
       </div>
 
       {account.matches.length > 0 && (
-        <Section title="Partidas por juego">
+        <Section title={o.matchesByGame}>
           <div className="grid stats">
-            {account.matches.map((m) => (
-              <button key={m.source} className="card stat" style={{ textAlign: 'left' }} type="button" onClick={() => go(`game/${m.game}`)}>
-                <span className="stat-label">{GAME_NAMES[m.game]}</span>
-                <span className="stat-value">{formatNumber(m.total)}</span>
+            {account.matches.map((x) => (
+              <button key={x.source} className="card stat" style={{ textAlign: 'left' }} type="button" onClick={() => go(`game/${x.game}`)}>
+                <span className="stat-label">{gameName(x.game)}</span>
+                <span className="stat-value">{formatNumber(x.total)}</span>
                 <span className="stat-note">
-                  {m.outcomes.slice(0, 3).map(([o, n]) => `${label(o)} ${formatNumber(n)}`).join(' · ')}
+                  {x.outcomes.slice(0, 3).map(([out, n]) => `${label(out)} ${formatNumber(n)}`).join(' · ')}
                 </span>
                 <span className="stat-note">
-                  {formatDate(m.first)} – {formatDate(m.last)}
-                  {m.hours !== null && ` · ${formatNumber(Math.round(m.hours))} h`}
+                  {formatDate(x.first)} – {formatDate(x.last)}
+                  {x.hours !== null && ` · ${m.common.hours(formatNumber(Math.round(x.hours)))}`}
                 </span>
               </button>
             ))}
