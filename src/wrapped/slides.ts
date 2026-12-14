@@ -3,7 +3,8 @@ import { gameName } from '../lib/model'
 import { label, t } from '../i18n'
 import { asRows, dateFormat, formatDate, formatMoney, formatNumber, str } from '../lib/values'
 import {
-  AVERAGE_MATCH_MINUTES, chatStats, countBy, datasetRecord, datasetRows, gameMatches, generalStats, lolStoreStats, paidCosmetics,
+  AVERAGE_MATCH_MINUTES, accountTimeline, dayStreak, hextechStats, penaltyTimeline, productShare, supportStats, valorantStore,
+  type ValorantBuy, chatStats, countBy, datasetRecord, datasetRows, gameMatches, generalStats, lolStoreStats, paidCosmetics,
   type ChatStats, type MatchStats, type PaidCosmetic,
 } from './stats'
 
@@ -14,6 +15,9 @@ export type Visual =
   | { kind: 'versus'; left: { label: string; value: number }; right: { label: string; value: number } }
   | { kind: 'quote'; text: string; note: string }
   | { kind: 'gallery'; items: PaidCosmetic[]; giftLabel: string }
+  | { kind: 'vgallery'; items: ValorantBuy[] }
+  | { kind: 'bars'; values: number[]; labels: string[]; highlight: number }
+  | { kind: 'timeline'; items: { date: string; text: string; note?: string; lead?: boolean }[] }
 
 export interface Slide {
   id: string
@@ -45,6 +49,8 @@ const fmt = (n: number) => formatNumber(Math.round(n))
 const pct = (n: number) => `${Math.round(n * 100)} %`
 const monthYear = (d: Date) => dateFormat({ month: 'long', year: 'numeric' }).format(d)
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const shortDate = (d: Date | null) => (d ? dateFormat({ month: 'short', year: 'numeric' }).format(d) : '—')
 const GAME_ART: GameId[] = ['lol', 'tft', 'valorant', 'lor', 'wildrift', '2xko']
 export const gameImage = (game: GameId | null) => (game && GAME_ART.includes(game) ? `./games/${game}.webp` : null)
 
@@ -247,6 +253,52 @@ export function generalStory(account: Account): Story {
       visual: { kind: 'hours', values: g.hours, highlight: g.topHour },
     })
   }
+  const streak = dayStreak(account)
+  if (streak && streak.days > 1) {
+    const weekday = (i: number) => dateFormat({ weekday: 'long' }).format(new Date(2024, 0, 7 + i)) // 7 Jan 2024 is a Sunday
+    const order = [1, 2, 3, 4, 5, 6, 0]
+    const top = streak.weekdays.indexOf(Math.max(...streak.weekdays))
+    slides.push({
+      id: 'days',
+      kicker: w.daysKicker,
+      big: { value: streak.days, format: fmt },
+      title: w.daysTitle,
+      caption: w.daysCaption(formatDate(streak.from), formatDate(streak.to)),
+      extra: capitalize(w.weekdayExtra(weekday(top))),
+      visual: {
+        kind: 'bars',
+        values: order.map((i) => streak.weekdays[i]),
+        labels: order.map((i) => weekday(i).slice(0, 3)),
+        highlight: order.indexOf(top),
+      },
+    })
+  }
+  const products = productShare(account)
+  const productTotal = products.reduce((n, p) => n + p.count, 0)
+  if (products.length > 1) {
+    const productName = (p: string) => (p === 'league' ? w.productLeague : p === 'tft' ? gameName('tft') : p)
+    slides.push({
+      id: 'products',
+      kicker: w.productKicker,
+      big: { value: Math.round((products[0].count / productTotal) * 100), format: (n) => `${Math.round(n)} %` },
+      title: w.productTitle(productName(products[0].product)),
+      caption: w.productCaption,
+      visual: { kind: 'list', items: products.slice(0, 6).map((p) => ({ name: productName(p.product), value: p.count, display: p.count / productTotal < 0.005 ? '<1 %' : pct(p.count / productTotal) })) },
+    })
+  }
+  const timeline = accountTimeline(account, g.first)
+  if (timeline.length > 2) {
+    slides.push({
+      id: 'timeline',
+      kicker: w.timelineKicker,
+      big: { text: String(timeline[0].date.getFullYear()) },
+      title: w.timelineTitle,
+      visual: {
+        kind: 'timeline',
+        items: timeline.slice(0, 9).map((e, i) => ({ date: shortDate(e.date), text: w.timeline[e.key], note: e.count > 1 ? `× ${e.count}` : undefined, lead: i === 0 })),
+      },
+    })
+  }
   if (g.ips > 1) {
     slides.push({ id: 'ips', kicker: w.ipsKicker, big: { value: g.ips, format: fmt }, title: w.ipsTitle, caption: w.ipsCaption })
   }
@@ -274,6 +326,32 @@ export function generalStory(account: Account): Story {
   }
   slides.push(...chatSlides(g.chat, 'general').filter((s) => !s.id.endsWith('-split')))
   slides.push(...reportSlides(account, null, 'conduct'))
+  const penalties = penaltyTimeline(account)
+  if (penalties.length) {
+    const active = penalties.filter((p) => p.active).length
+    slides.push({
+      id: 'penalties',
+      kicker: w.penaltyKicker,
+      big: { value: penalties.length, format: fmt },
+      title: w.penaltyTitle,
+      caption: w.penaltyActive(active),
+      visual: {
+        kind: 'timeline',
+        items: penalties.slice(-8).map((p) => ({ date: shortDate(p.date), text: label(p.reason), note: p.active ? '●' : undefined, lead: p.active })),
+      },
+    })
+  }
+  const support = supportStats(account)
+  if (support) {
+    slides.push({
+      id: 'support',
+      kicker: w.supportKicker,
+      big: { value: support.total, format: fmt },
+      title: w.supportTitle,
+      caption: support.closed ? w.supportCaption(support.closed) : undefined,
+      visual: { kind: 'timeline', items: support.items.slice(-8).map((x) => ({ date: shortDate(x.date), text: x.subject || '—' })) },
+    })
+  }
 
   const summary: SummaryItem[] = [
     g.years ? { label: w.sumYears, value: fmt(g.years) } : null,
@@ -337,6 +415,18 @@ export function gameStory(account: Account, game: GameId): Story | null {
           visual: { kind: 'gallery', items: paid, giftLabel: w.gift },
         })
       }
+      const loot = hextechStats(account)
+      if (loot) {
+        slides.push({
+          id: 'lol-loot',
+          kicker: w.lootKicker,
+          big: { value: loot.total, format: fmt },
+          title: w.lootTitle,
+          caption: loot.rp ? w.lootCaption(fmt(loot.rp)) : undefined,
+          extra: loot.freeSkins ? w.lootSkins(fmt(loot.freeSkins)) : undefined,
+          visual: loot.paid ? { kind: 'versus', left: { label: w.lootFree, value: loot.total - loot.paid }, right: { label: w.lootPaid, value: loot.paid } } : undefined,
+        })
+      }
       if (s.refunds) slides.push({ id: 'lol-refunds', kicker: w.refundsKicker, big: { value: s.refunds, format: fmt }, title: w.refundsTitle })
       summary.push({ label: w.sumRp, value: fmt(s.rpSpent) })
       const skins = s.collection.find(([k]) => k === 'skins')
@@ -355,6 +445,19 @@ export function gameStory(account: Account, game: GameId): Story | null {
   if (game === 'valorant') {
     const range = matchRows.filter((r) => /shootingrange|range/i.test(str(r.game_mode))).length
     if (range) slides.push({ id: 'val-range', kicker: w.rangeKicker, big: { value: range, format: fmt }, title: w.rangeTitle, caption: w.rangeCaption })
+  }
+  if (game === 'valorant') {
+    const store = valorantStore(account)
+    if (store && store.vp) {
+      slides.push({
+        id: 'val-store',
+        kicker: w.valKicker,
+        big: { value: store.vp, format: fmt },
+        title: w.valTitle,
+        caption: w.valCaption(store.buys.filter((b) => b.vp > 0).length, store.upgrades),
+        visual: { kind: 'vgallery', items: store.buys.filter((b) => b.vp > 0) },
+      })
+    }
   }
   if (game === 'lor') {
     const pairs = countBy(matchRows, (r) => {
@@ -382,7 +485,7 @@ export function gameStory(account: Account, game: GameId): Story | null {
     }
   }
 
-  const purchases = game === 'lol' ? null : purchasesSlide(account, game, `${game}-purchases`)
+  const purchases = game === 'lol' || slides.some((x) => x.id === 'val-store') ? null : purchasesSlide(account, game, `${game}-purchases`)
   if (purchases) slides.push(purchases)
   const paid = game === 'lol' ? null : paidSlide(account, game, `${game}-paid`)
   if (paid) {

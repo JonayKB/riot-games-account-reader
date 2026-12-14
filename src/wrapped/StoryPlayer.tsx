@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, Pause, Play, RotateCcw, X } from '
 import { t } from '../i18n'
 import type { Slide, Story, Visual } from './slides'
 import { renderShareImage } from './shareImage'
-import { Gallery } from './Gallery'
+import { Gallery, ValorantGallery } from './Gallery'
 import { Avatar } from './avatar'
 
 const SLIDE_MS = 7000
@@ -80,6 +80,22 @@ function VisualView({ visual }: { visual: Visual }) {
         </div>
       )
     }
+    case 'vgallery':
+      return <ValorantGallery items={visual.items} />
+    case 'bars':
+      return <Bars values={visual.values} highlight={visual.highlight} labels={(i) => visual.labels[i]} />
+    case 'timeline':
+      return (
+        <ol className="sv-timeline">
+          {visual.items.map((item, i) => (
+            <li key={i} className={item.lead ? 'lead' : ''} style={{ animationDelay: `${i * 60}ms` }}>
+              <span className="sv-timeline-date">{item.date}</span>
+              <span className="sv-timeline-text">{item.text}</span>
+              {item.note && <span className="sv-timeline-note">{item.note}</span>}
+            </li>
+          ))}
+        </ol>
+      )
     case 'gallery':
       return <Gallery items={visual.items} giftLabel={visual.giftLabel} />
     case 'quote':

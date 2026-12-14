@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { buildAccount } from '../lib/model'
 import { readExportZip } from '../lib/zip'
-import { chatStats, gameMatches, generalStats, lolStoreStats, matchStats, paidCosmetics } from './stats'
+import { accountTimeline, chatStats, dayStreak, gameMatches, productShare, generalStats, lolStoreStats, matchStats, paidCosmetics } from './stats'
 import { allStories } from './slides'
 
 const match = (outcome: string, day: number) => ({
@@ -16,8 +16,16 @@ async function account() {
   const files: Record<string, unknown> = {
     'riotAccount/atlas_login_event_uc.json': [
       { event_time_utc: '2024-01-02 22:00:00', event_type: 'Login', ip_address: '10.0.0.1' },
-      { event_time_utc: '2024-01-03 22:10:00', event_type: 'Login', ip_address: '10.0.0.2' },
+      { event_time_utc: '2024-01-03 22:10:00', event_type: 'Login', ip_address: '10.0.0.2', product: 'VALORANT' },
+      { event_time_utc: '2024-01-04 12:10:00', event_type: 'Login', ip_address: '10.0.0.2', product: 'League/TFT PC' },
+      { event_time_utc: '2024-01-04 13:10:00', event_type: 'Login', ip_address: '10.0.0.2', product: 'riot_client' },
       { event_time_utc: '2020-01-03 22:10:00', event_type: 'Login', ip_address: 'Unknown' },
+    ],
+    'riotAccount/account_audit_events_v2_uc.json': [
+      { event_type: 'PASSWORD_CHANGE', event_date: '2022-05-01 10:00:00', description: null },
+      { event_type: 'PASSWORD_CHANGE', event_date: '2021-05-01 10:00:00', description: null },
+      { event_type: 'USER_FIELD_CHANGED', event_date: '2023-01-01 10:00:00', description: 'alias' },
+      { event_type: 'EMAIL', event_date: '2023-01-02 10:00:00', description: 'delivered' },
     ],
     'leagueoflegends/summoner.json': { riot_id: 'Tester#EUW' },
     'leagueoflegends/store_transactions_uc.json': [
@@ -53,6 +61,15 @@ describe('wrapped stats', () => {
     expect(paid.map((p) => [p.kind, p.id, p.gift])).toEqual([
       ['skin', 1, false], ['skin', 4, true], ['emote', 3, false],
     ])
+  })
+
+  it('finds the longest run of days, the product split and the account timeline', async () => {
+    const a = await account()
+    expect(dayStreak(a)!.days).toBe(3)
+    expect(productShare(a).map((p) => p.product).sort()).toEqual(['VALORANT', 'league'])
+    const tl = accountTimeline(a, null)
+    expect(tl.map((e) => e.key)).toEqual(['password', 'riotId', 'firstPayment'])
+    expect(tl[0].count).toBe(2)
   })
 
   it('estimates League matches from per-match chat files', async () => {

@@ -323,3 +323,141 @@ export function datasetRows(account: Account, game: GameId, re: RegExp): Row[] {
 export function datasetRecord(account: Account, game: GameId, re: RegExp): Row | null {
   return account.datasets.find((d) => d.game === game && re.test(d.name) && d.record)?.record ?? null
 }
+
+/* ---------- Account extras ---------- */
+
+/** Logins per game, from each event's product. Riot Client and auth services are left out. */
+export function productShare(account: Account): { product: string; count: number }[] {
+  return countBy(account.logins, (r) => {
+    const p = str(r.product)
+    if (!p || /riot_client|rso|account|auth/i.test(p)) return null
+    if (/^league|^lol$/i.test(p)) return 'league'
+    if (/^tft/i.test(p)) return 'tft'
+    return p
+  }).map(([product, count]) => ({ product, count }))
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+
+export function dayStreak(account: Account): { days: number; from: Date; to: Date; weekdays: number[] } | null {
+  const dates = account.logins.map((r) => parseDate(r.event_time_utc ?? r.timestamp ?? r.date)).filter((d): d is Date => d !== null)
+  if (!dates.length) return null
+  const weekdays = Array.from({ length: 7 }, () => 0)
+  const days = new Map<string, Date>()
+  for (const d of dates) {
+    weekdays[d.getDay()]++
+    const local = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    days.set(dayKey(local), local)
+  }
+  const sorted = [...days.values()].sort((a, b) => a.getTime() - b.getTime())
+  let best = { days: 1, from: sorted[0], to: sorted[0] }
+  let start = sorted[0]
+  let run = 1
+  for (let i = 1; i < sorted.length; i++) {
+    const next = new Date(sorted[i - 1])
+    next.setDate(next.getDate() + 1)
+    if (dayKey(next) === dayKey(sorted[i])) run++
+    else {
+      run = 1
+      start = sorted[i]
+    }
+    if (run > best.days) best = { days: run, from: start, to: sorted[i] }
+  }
+  return { ...best, weekdays }
+}
+
+export type TimelineKey =
+  | 'first' | 'email' | 'phone' | 'federated' | 'linked' | 'riotId' | 'username' | 'password' | 'reset' | 'mfa' | 'anomalous' | 'firstPayment'
+
+/** Key account moments from the audit log, each with its first date and how many times it happened. */
+export function accountTimeline(account: Account, first: Date | null): { key: TimelineKey; date: Date; count: number }[] {
+  const events: { key: TimelineKey; date: Date | null }[] = []
+  for (const r of account.audit) {
+    const type = str(r.event_type ?? r.action)
+    const desc = str(r.description).toLowerCase()
+    const date = parseDate(r.event_date)
+    let key: TimelineKey | null = null
+    if (/EMAIL_VALIDATION_REQUESTED/.test(type)) key = 'email'
+    else if (type === 'FEDERATED_IDENTITY_CREATED') key = 'federated'
+    else if (type === 'LINKED_IDENTITY_CREATED') key = 'linked'
+    else if (type === 'PASSWORD_CHANGE') key = 'password'
+    else if (type === 'PASSWORD_RESET') key = 'reset'
+    else if (type === 'AUTH_FACTOR_CHANGE') key = 'mfa'
+    else if (type === 'ANOMALOUS_ACTIVITY') key = 'anomalous'
+    else if (type === 'USER_FIELD_CHANGED') key = desc === 'alias' ? 'riotId' : desc === 'username' ? 'username' : /phone/.test(desc) ? 'phone' : null
+    if (key) events.push({ key, date })
+  }
+  const firstPayment = account.payments.reduce<Date | null>((min, p) => (p.date && (!min || p.date < min) ? p.date : min), null)
+  if (firstPayment) events.push({ key: 'firstPayment', date: firstPayment })
+  if (first) events.push({ key: 'first', date: first })
+
+  const byKey = new Map<TimelineKey, { key: TimelineKey; date: Date; count: number }>()
+  for (const e of events) {
+    if (!e.date) continue
+    const prev = byKey.get(e.key)
+    if (!prev) byKey.set(e.key, { key: e.key, date: e.date, count: 1 })
+    else {
+      prev.count++
+      if (e.date < prev.date) prev.date = e.date
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.date.getTime() - b.date.getTime())
+}
+
+export function supportStats(account: Account): { total: number; closed: number; items: { date: Date | null; subject: string }[] } | null {
+  if (!account.tickets.length) return null
+  const items = account.tickets
+    .map((r) => ({ date: parseDate(r.create_datetime ?? r.created_at), subject: str(r.subject) }))
+    .sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0))
+  return { total: items.length, closed: account.tickets.filter((r) => /closed|solved/i.test(str(r.status))).length, items }
+}
+
+export function penaltyTimeline(account: Account): { date: Date | null; reason: string; active: boolean }[] {
+  return account.penalties
+    .map((p) => ({ date: parseDate(p.date_issued), reason: str(p.restriction_reason || p.restriction_type), active: str(p.status) === 'ACTIVE' }))
+    .sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0))
+}
+
+/* ---------- Game extras ---------- */
+
+/**
+ * Hextech items from the League store log. The export only gives internal ids,
+ * so chests, keys and event orbs can't be told apart.
+ */
+export function hextechStats(account: Account): { total: number; paid: number; rp: number; freeSkins: number } | null {
+  const rows = account.datasets.filter((d) => d.game === 'lol' && /store_transactions/.test(d.name)).flatMap((d) => d.rows ?? [])
+  const loot = rows.filter((r) => /^hextech/i.test(str(r.item_id)) && !/REFUND/.test(str(r.type)))
+  if (!loot.length) return null
+  const paid = loot.filter((r) => (num(r.rp_delta) ?? 0) < 0)
+  const freeSkins = rows.filter(
+    (r) => /^championsskin/i.test(str(r.item_id)) && /PURCHASE|PROMO|PERK/.test(str(r.type)) && !(num(r.rp_delta) ?? 0) && !(num(r.ip_delta) ?? 0),
+  ).length
+  return { total: loot.length, paid: paid.length, rp: paid.reduce((n, r) => n - (num(r.rp_delta) ?? 0), 0), freeSkins }
+}
+
+export interface ValorantBuy {
+  name: string
+  kind: 'skin' | 'bundle' | 'pass' | 'other'
+  vp: number
+  date: Date | null
+}
+
+export function valorantStore(account: Account): { vp: number; radianite: number; upgrades: number; buys: ValorantBuy[] } | null {
+  const rows = datasetRows(account, 'valorant', /purchase/).filter((r) => 'spent_currency_name' in r)
+  if (!rows.length) return null
+  const vpRows = rows.filter((r) => /valorant points/i.test(str(r.spent_currency_name)))
+  const rad = rows.filter((r) => /radianite/i.test(str(r.spent_currency_name)))
+  const buys = vpRows
+    .map((r): ValorantBuy => {
+      const type = str(r.item_type)
+      const kind = /^BP/i.test(type) ? 'pass' : /bundle/i.test(type) ? 'bundle' : /^item$/i.test(type) ? 'skin' : 'other'
+      return { name: kind === 'pass' ? str(r.transaction_source) || str(r.item_name) : str(r.item_name), kind, vp: num(r.spent_currency_amount) ?? 0, date: parseDate(r.purchase_date) }
+    })
+    .sort((a, b) => b.vp - a.vp)
+  return {
+    vp: buys.reduce((n, b) => n + b.vp, 0),
+    radianite: rad.reduce((n, r) => n + (num(r.spent_currency_amount) ?? 0), 0),
+    upgrades: rad.length,
+    buys,
+  }
+}
