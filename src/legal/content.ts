@@ -11,7 +11,7 @@ export const UPDATED = '2026-12-14'
 
 /** Riot's required disclaimer for fan projects ("Legal Jibber Jabber"), kept verbatim in English. */
 export const RIOT_DISCLAIMER =
-  "Riot Account Reader isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+  "Account Reader isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
 
 interface Section {
   title: string
@@ -37,7 +37,7 @@ const es: LegalTexts = {
         {
           title: 'Titular',
           body: [
-            `Riot Account Reader es un proyecto personal y sin ánimo de lucro de ${OWNER}. Para cualquier consulta, abre una incidencia en el repositorio del proyecto: ${CONTACT_URL}.`,
+            `Account Reader es un proyecto personal y sin ánimo de lucro de ${OWNER}. Para cualquier consulta, abre una incidencia en el repositorio del proyecto: ${CONTACT_URL}.`,
             'El sitio no vende productos ni servicios, no muestra publicidad y no cobra por su uso.',
           ],
         },
@@ -161,7 +161,7 @@ const en: LegalTexts = {
         {
           title: 'Owner',
           body: [
-            `Riot Account Reader is a personal, non-profit project by ${OWNER}. For any question, open an issue in the project repository: ${CONTACT_URL}.`,
+            `Account Reader is a personal, non-profit project by ${OWNER}. For any question, open an issue in the project repository: ${CONTACT_URL}.`,
             'The site sells no products or services, shows no ads and is free to use.',
           ],
         },

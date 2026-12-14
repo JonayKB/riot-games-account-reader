@@ -31,7 +31,7 @@ export async function renderShareImage(story: Story, who: string): Promise<Blob>
   ctx.fillStyle = '#ededed'
   ctx.font = `500 30px ${sans}`
   ctx.textBaseline = 'middle'
-  ctx.fillText('Riot Account Reader · Wrapped', 172, 133)
+  ctx.fillText('Account Reader · Wrapped', 172, 133)
 
   // Title
   ctx.textBaseline = 'alphabetic'

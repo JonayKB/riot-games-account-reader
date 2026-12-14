@@ -1,4 +1,4 @@
-# Riot Account Reader
+# Account Reader
 
 Visor para el export de datos personales de una cuenta de Riot Games. Abres el `.zip` que te envía Riot y puedes recorrer los chats, compras, inicios de sesión, sanciones, reportes, tickets de soporte y el historial de cada juego sin abrir cientos de JSON a mano.
 
@@ -45,4 +45,4 @@ Vite + React + TypeScript, `fflate` para descomprimir y `@tanstack/react-virtual
 
 © 2026 JonayKB. Todos los derechos reservados. El código es visible pero **no es software libre**: no se permite copiarlo, modificarlo, redistribuirlo ni publicarlo en otro dominio sin permiso por escrito. Consulta [LICENSE](LICENSE).
 
-Riot Account Reader isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+Account Reader isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

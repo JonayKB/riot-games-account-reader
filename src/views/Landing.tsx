@@ -30,7 +30,7 @@ export function Landing({ onFile, loading, error, topRight, footer }: {
           <div>
             <div className="brand" style={{ padding: 0 }}>
               <span className="brand-mark"><FolderArchive size={13} strokeWidth={2} /></span>
-              <span className="brand-name">Riot Account Reader</span>
+              <span className="brand-name">Account Reader</span>
             </div>
             <h1>{l.title}</h1>
             <p className="lede">{l.lede}</p>
