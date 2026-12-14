@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import {
   Crosshair, FolderArchive, FolderTree, Gavel, Hexagon, Joystick, KeyRound, LayoutGrid, Layers,
-  LifeBuoy, MessageSquare, Receipt, Smartphone, Swords, Upload, Folder, type LucideProps,
+  Clapperboard, LifeBuoy, MessageSquare, Receipt, Smartphone, Swords, Upload, Folder, type LucideProps,
 } from 'lucide-react'
 import { buildAccount, gameName, GAME_PAGES, type Account, type GameId } from './lib/model'
 import { readExportZip } from './lib/zip'
@@ -21,9 +21,10 @@ import { Conduct } from './views/Conduct'
 import { Support } from './views/Support'
 import { GamePage, isChatFile } from './views/GamePage'
 import { Files } from './views/Files'
+import { Wrapped } from './views/Wrapped'
 
 export type Route =
-  | 'overview' | 'chat' | 'activity' | 'spending' | 'conduct' | 'support' | 'files'
+  | 'overview' | 'wrapped' | 'chat' | 'activity' | 'spending' | 'conduct' | 'support' | 'files'
   | `game/${GameId}` | `legal/${LegalDoc}`
 
 const GAME_ICONS: Record<GameId, ComponentType<LucideProps>> = {
@@ -157,6 +158,7 @@ export default function App() {
           <div className="nav-label">{n.account}</div>
           <nav className="nav">
             <NavItem route="overview" current={route} go={go} icon={LayoutGrid}>{n.overview}</NavItem>
+            <NavItem route="wrapped" current={route} go={go} icon={Clapperboard}>{m.wrapped.nav}</NavItem>
             <NavItem route="chat" current={route} go={go} icon={MessageSquare} count={messages}>{n.chat}</NavItem>
             <NavItem route="activity" current={route} go={go} icon={KeyRound} count={account.logins.length}>{n.activity}</NavItem>
             <NavItem route="spending" current={route} go={go} icon={Receipt} count={account.payments.length}>{n.spending}</NavItem>
@@ -195,6 +197,7 @@ export default function App() {
 
         <main className="main" key={route}>
           {route === 'overview' && <Overview account={account} go={go} />}
+          {route === 'wrapped' && <Wrapped account={account} />}
           {route === 'chat' && <Chat account={account} />}
           {route === 'activity' && <Activity account={account} />}
           {route === 'spending' && <Spending account={account} />}

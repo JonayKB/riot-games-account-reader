@@ -15,6 +15,7 @@ Todo se procesa en el navegador. El zip no se sube a ningún servidor y nada se 
 | Vista | Contenido |
 |---|---|
 | Resumen | Gasto real, partidas, mensajes, sanciones, actividad de sesión por mes |
+| Wrapped | Historias a pantalla completa con lo más curioso de tu cuenta: primero un resumen general y después uno por juego, con imagen descargable para compartir |
 | Chat | Chats de LoL y TFT por partida (selección, partida, post-partida), búsqueda global |
 | Cuenta y actividad | Perfil, inicios de sesión, IPs agrupadas, cambios en la cuenta |
 | Compras y pagos | Pagos con dinero real de todos los juegos, tienda de LoL, compras en cada juego |

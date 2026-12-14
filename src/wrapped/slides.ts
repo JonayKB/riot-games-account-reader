@@ -1,0 +1,366 @@
+import type { Account, GameId } from '../lib/model'
+import { gameName } from '../lib/model'
+import { label, t } from '../i18n'
+import { asRows, dateFormat, formatDate, formatMoney, formatNumber, str } from '../lib/values'
+import {
+  chatStats, countBy, datasetRecord, datasetRows, generalStats, lolStoreStats, matchStats, type ChatStats, type MatchStats,
+} from './stats'
+
+export type Visual =
+  | { kind: 'hours'; values: number[]; highlight: number }
+  | { kind: 'months'; values: { label: string; value: number }[] }
+  | { kind: 'list'; items: { name: string; value: number; display: string }[] }
+  | { kind: 'versus'; left: { label: string; value: number }; right: { label: string; value: number } }
+  | { kind: 'quote'; text: string; note: string }
+
+export interface Slide {
+  id: string
+  kicker: string
+  /** Big figure: a number that counts up, or plain text. */
+  big: { value: number; format: (n: number) => string } | { text: string }
+  title: string
+  caption?: string
+  extra?: string
+  visual?: Visual
+}
+
+export interface SummaryItem {
+  label: string
+  value: string
+}
+
+export interface Story {
+  id: string
+  game: GameId | null
+  name: string
+  slides: Slide[]
+  summary: SummaryItem[]
+}
+
+const fmt = (n: number) => formatNumber(Math.round(n))
+const pct = (n: number) => `${Math.round(n * 100)} %`
+const monthYear = (d: Date) => dateFormat({ month: 'long', year: 'numeric' }).format(d)
+const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
+
+function chatSlides(c: ChatStats, idPrefix: string): Slide[] {
+  const w = t().wrapped
+  const slides: Slide[] = []
+  if (!c.messages) return slides
+  const quote = c.topMessage
+    ? { kind: 'quote' as const, text: c.topMessage.text, note: w.topMessage(c.topMessage.count) }
+    : c.topWord
+      ? { kind: 'quote' as const, text: c.topWord.word, note: w.topWord(c.topWord.count) }
+      : undefined
+  slides.push({
+    id: `${idPrefix}-chat`,
+    kicker: w.chatKicker,
+    big: { value: c.messages, format: fmt },
+    title: w.chatTitle,
+    caption: c.gg ? w.gg(c.gg) : undefined,
+    visual: quote,
+  })
+  const all = c.channels.find(([ch]) => ch === 'ALL')?.[1] ?? 0
+  const team = c.channels.find(([ch]) => ch === 'TEAM')?.[1] ?? 0
+  if (all && team) {
+    slides.push({
+      id: `${idPrefix}-split`,
+      kicker: w.splitKicker,
+      big: { text: pct(all / (all + team)) },
+      title: w.splitTitle,
+      visual: { kind: 'versus', left: { label: w.toAll, value: all }, right: { label: w.toTeam, value: team } },
+    })
+  }
+  return slides
+}
+
+function reportSlide(account: Account, game: GameId | null, id: string): Slide | null {
+  const w = t().wrapped
+  const groups = account.reports.filter((r) => !game || r.game === game)
+  const made = groups.reduce((n, r) => n + Object.values(r.made).reduce((a, b) => a + b, 0), 0)
+  const received = groups.reduce((n, r) => n + Object.values(r.received).reduce((a, b) => a + b, 0), 0)
+  if (!made && !received) return null
+  const penalties = game ? account.penalties.filter((p) => gameOfScope(str(p.scope)) === game).length : account.penalties.length
+  return {
+    id,
+    kicker: w.conductKicker,
+    big: { text: `${fmt(made)} · ${fmt(received)}` },
+    title: w.conductTitle,
+    caption: w.penaltiesCaption(penalties),
+    visual: { kind: 'versus', left: { label: w.made, value: made }, right: { label: w.received, value: received } },
+  }
+}
+
+function gameOfScope(scope: string): GameId | null {
+  if (/LEAGUE/.test(scope)) return 'lol'
+  if (/VALORANT/.test(scope)) return 'valorant'
+  if (/TFT|TEAMFIGHT/.test(scope)) return 'tft'
+  if (/RUNETERRA|LOR/.test(scope)) return 'lor'
+  if (/WILD/.test(scope)) return 'wildrift'
+  return null
+}
+
+function matchSlides(m: MatchStats, id: string): Slide[] {
+  const w = t().wrapped
+  const slides: Slide[] = [{
+    id: `${id}-matches`,
+    kicker: w.matchesKicker,
+    big: { value: m.total, format: fmt },
+    title: w.matchesTitle,
+    caption: m.first && m.last ? w.matchesCaption(monthYear(m.first), monthYear(m.last)) : undefined,
+    extra: m.hours ? w.matchesHours(fmt(m.hours)) : undefined,
+  }]
+  if (m.winRate !== null) {
+    slides.push({
+      id: `${id}-winrate`,
+      kicker: w.winKicker,
+      big: { value: Math.round(m.winRate * 100), format: (n) => `${Math.round(n)} %` },
+      title: w.winTitle,
+      visual: { kind: 'versus', left: { label: w.wins, value: m.wins }, right: { label: w.losses, value: m.losses } },
+    })
+  }
+  if (m.best && m.months.length > 2) {
+    slides.push({
+      id: `${id}-best`,
+      kicker: w.bestKicker,
+      big: { value: m.best.count, format: fmt },
+      title: w.bestTitle,
+      caption: w.bestCaption(monthYear(m.best.date)),
+      visual: { kind: 'months', values: m.months.map((x) => ({ label: monthYear(x.date), value: x.count })) },
+    })
+  }
+  if (m.longestWin > 1) {
+    slides.push({
+      id: `${id}-streak`,
+      kicker: w.streakKicker,
+      big: { value: m.longestWin, format: fmt },
+      title: w.streakTitle,
+      caption: m.longestLoss > 1 ? w.streakCaption(m.longestLoss) : undefined,
+    })
+  }
+  const modes = m.modes.filter(([mode]) => mode && mode !== 'Not Applicable')
+  if (modes.length > 1) {
+    slides.push({
+      id: `${id}-modes`,
+      kicker: w.modesKicker,
+      big: { text: modes[0][0] },
+      title: w.modesTitle,
+      visual: { kind: 'list', items: modes.slice(0, 5).map(([name, value]) => ({ name, value, display: fmt(value) })) },
+    })
+  }
+  return slides
+}
+
+function purchasesSlide(account: Account, game: GameId, id: string): Slide | null {
+  const w = t().wrapped
+  const rows = datasetRows(account, game, /purchase/).filter((r) => !('real_currency_paid_x100' in r))
+  if (!rows.length) return null
+  const nameOf = (r: Record<string, unknown>) => str(r.item_name ?? r.purchased_item_name ?? r.item_type)
+  const top = countBy(rows, nameOf)[0]
+  return {
+    id,
+    kicker: w.purchasesKicker,
+    big: { value: rows.length, format: fmt },
+    title: w.purchasesTitle,
+    caption: top && top[1] > 1 ? w.purchasesCaption(`${top[0]} (${top[1]})`) : undefined,
+  }
+}
+
+function paidSlide(account: Account, game: GameId, id: string): { slide: Slide; total: string } | null {
+  const w = t().wrapped
+  const payments = account.payments.filter((p) => p.game === game)
+  if (!payments.length) return null
+  const currency = countBy(payments, (p) => p.currency)[0][0]
+  const total = payments.filter((p) => p.currency === currency).reduce((s, p) => s + p.amount, 0)
+  const money = (n: number) => formatMoney(n, currency)
+  return { slide: { id, kicker: w.moneyKicker, big: { value: total, format: money }, title: w.paidTitle }, total: money(total) }
+}
+
+/* ---------- Stories ---------- */
+
+export function generalStory(account: Account): Story {
+  const w = t().wrapped
+  const g = generalStats(account)
+  const slides: Slide[] = []
+
+  if (g.first && g.last) {
+    slides.push({
+      id: 'intro',
+      kicker: w.introKicker,
+      big: { value: g.years, format: fmt },
+      title: w.introTitle(g.years),
+      caption: w.introCaption(monthYear(g.first), monthYear(g.last)),
+    })
+  }
+  if (g.sessions) {
+    slides.push({
+      id: 'sessions',
+      kicker: w.sessionsKicker,
+      big: { value: g.sessions, format: fmt },
+      title: w.sessionsTitle,
+      caption: g.peak ? w.sessionsCaption(monthYear(g.peak.date), fmt(g.peak.count)) : undefined,
+      visual: g.months.length > 2 ? { kind: 'months', values: g.months.map((x) => ({ label: monthYear(x.date), value: x.count })) } : undefined,
+    })
+  }
+  if (g.topHour !== null) {
+    slides.push({
+      id: 'hour',
+      kicker: w.hourKicker,
+      big: { text: hourLabel(g.topHour) },
+      title: w.hourTitle,
+      caption: g.nightShare >= 0.01 ? w.hourCaption(pct(g.nightShare)) : undefined,
+      visual: { kind: 'hours', values: g.hours, highlight: g.topHour },
+    })
+  }
+  if (g.ips > 1) {
+    slides.push({ id: 'ips', kicker: w.ipsKicker, big: { value: g.ips, format: fmt }, title: w.ipsTitle, caption: w.ipsCaption })
+  }
+  if (g.paid) {
+    const money = (n: number) => formatMoney(n, g.paid!.currency)
+    slides.push({
+      id: 'money',
+      kicker: w.moneyKicker,
+      big: { value: g.paid.total, format: money },
+      title: w.moneyTitle,
+      caption: g.topYear ? w.moneyCaption(g.topYear.year, money(g.topYear.amount)) : undefined,
+      extra: g.biggest ? w.biggest(money(g.biggest.amount), gameName(g.biggest.game), formatDate(g.biggest.date)) : undefined,
+    })
+  }
+  if (g.matches) {
+    slides.push({
+      id: 'games',
+      kicker: w.gamesKicker,
+      big: { value: g.matches, format: fmt },
+      title: w.gamesTitle,
+      caption: g.hoursPlayed ? w.gamesCaption(fmt(g.hoursPlayed)) : undefined,
+      visual: { kind: 'list', items: g.matchesByGame.map((m) => ({ name: gameName(m.game), value: m.total, display: fmt(m.total) })) },
+    })
+  }
+  slides.push(...chatSlides(g.chat, 'general').slice(0, 1))
+  const conduct = reportSlide(account, null, 'conduct')
+  if (conduct) slides.push(conduct)
+
+  const summary: SummaryItem[] = [
+    g.years ? { label: w.sumYears, value: fmt(g.years) } : null,
+    g.sessions ? { label: w.sumSessions, value: fmt(g.sessions) } : null,
+    g.paid ? { label: w.sumPaid, value: formatMoney(g.paid.total, g.paid.currency) } : null,
+    g.matches ? { label: w.sumMatches, value: fmt(g.matches) } : null,
+    g.hoursPlayed ? { label: w.sumHours, value: fmt(g.hoursPlayed) } : null,
+    g.chat.messages ? { label: w.sumMessages, value: fmt(g.chat.messages) } : null,
+    g.topHour !== null ? { label: w.sumTopHour, value: hourLabel(g.topHour) } : null,
+    g.reportsMade ? { label: w.sumReports, value: fmt(g.reportsMade) } : null,
+  ].filter((x): x is SummaryItem => x !== null)
+
+  return { id: 'general', game: null, name: w.general, slides, summary }
+}
+
+export function gameStory(account: Account, game: GameId): Story | null {
+  const w = t().wrapped
+  const slides: Slide[] = []
+  const summary: SummaryItem[] = []
+  const matchRows = datasetRows(account, game, /match_history/)
+  const m = matchStats(matchRows)
+
+  if (game === 'lol') {
+    const s = lolStoreStats(account)
+    if (s) {
+      slides.push({ id: 'lol-rp', kicker: w.storeKicker, big: { value: s.rpSpent, format: fmt }, title: w.rpTitle, caption: w.rpCaption(fmt(s.purchases)) })
+      // Consumables (chests, keys, boosts) are the least telling part of a collection
+      const owned = s.collection.filter(([k]) => k !== 'crafting' && k !== 'boosts')
+      const lead = owned.find(([k]) => k === 'skins') ?? owned[0]
+      if (lead && owned.length > 1) {
+        const ordered = [lead, ...owned.filter((c) => c !== lead)]
+        slides.push({
+          id: 'lol-collection',
+          kicker: w.collectionKicker,
+          big: { value: lead[1], format: fmt },
+          title: w.collection[lead[0]].toLowerCase(),
+          caption: lead === owned[0] ? w.collectionTitle : undefined,
+          visual: { kind: 'list', items: ordered.slice(0, 6).map(([k, v]) => ({ name: w.collection[k], value: v, display: fmt(v) })) },
+        })
+      }
+      if (s.rpBought) {
+        slides.push({
+          id: 'lol-rp-bought',
+          kicker: w.storeKicker,
+          big: { value: s.rpBought, format: fmt },
+          title: w.rpBoughtTitle,
+          caption: s.paid ? w.rpBoughtCaption(formatMoney(s.paid, account.payments.find((p) => p.game === 'lol')?.currency ?? 'EUR')) : undefined,
+        })
+      }
+      if (s.refunds) slides.push({ id: 'lol-refunds', kicker: w.refundsKicker, big: { value: s.refunds, format: fmt }, title: w.refundsTitle })
+      summary.push({ label: w.sumRp, value: fmt(s.rpSpent) })
+      const skins = s.collection.find(([k]) => k === 'skins')
+      if (skins) summary.push({ label: w.sumSkins, value: fmt(skins[1]) })
+    }
+  }
+
+  if (m) {
+    slides.push(...matchSlides(m, game))
+    summary.push({ label: w.sumMatches, value: fmt(m.total) })
+    if (m.winRate !== null) summary.push({ label: w.sumWinRate, value: pct(m.winRate) })
+    if (m.hours) summary.push({ label: w.sumHours, value: fmt(m.hours) })
+    if (m.longestWin > 1) summary.push({ label: w.sumStreak, value: fmt(m.longestWin) })
+  }
+
+  if (game === 'valorant') {
+    const range = matchRows.filter((r) => /shootingrange|range/i.test(str(r.game_mode))).length
+    if (range) slides.push({ id: 'val-range', kicker: w.rangeKicker, big: { value: range, format: fmt }, title: w.rangeTitle, caption: w.rangeCaption })
+  }
+  if (game === 'lor') {
+    const pairs = countBy(matchRows, (r) => {
+      const regions = [str(r.faction1), str(r.faction2)].filter((f) => f && f !== 'Unknown').sort()
+      return regions.length === 2 ? regions.join(' + ') : null
+    })
+    if (pairs.length) {
+      slides.push({
+        id: 'lor-regions',
+        kicker: w.regionsKicker,
+        big: { value: pairs[0][1], format: fmt },
+        title: w.regionsTitle,
+        caption: pairs[0][0],
+        visual: { kind: 'list', items: pairs.slice(0, 5).map(([name, value]) => ({ name, value, display: fmt(value) })) },
+      })
+    }
+  }
+  if (game === 'wildrift') {
+    const inv = datasetRecord(account, game, /inventory/)
+    const champions = asRows(inv?.champions).length || (Array.isArray(inv?.champions) ? (inv!.champions as unknown[]).length : 0)
+    if (champions) {
+      const skins = Array.isArray(inv?.skins) ? (inv!.skins as unknown[]).length : 0
+      const emotes = Array.isArray(inv?.emotes) ? (inv!.emotes as unknown[]).length : 0
+      slides.push({ id: 'wr-champions', kicker: w.collectionKicker, big: { value: champions, format: fmt }, title: w.championsTitle, caption: w.championsCaption(skins, emotes) })
+    }
+  }
+
+  const purchases = game === 'lol' ? null : purchasesSlide(account, game, `${game}-purchases`)
+  if (purchases) slides.push(purchases)
+  const paid = game === 'lol' ? null : paidSlide(account, game, `${game}-paid`)
+  if (paid) {
+    slides.push(paid.slide)
+    summary.push({ label: w.sumPaid, value: paid.total })
+  }
+
+  const chat = chatStats(account, game)
+  slides.push(...chatSlides(chat, game))
+  if (chat.messages) summary.push({ label: w.sumMessages, value: fmt(chat.messages) })
+
+  const conduct = reportSlide(account, game, `${game}-conduct`)
+  if (conduct) slides.push(conduct)
+
+  const penalties = account.penalties.filter((p) => gameOfScope(str(p.scope)) === game)
+  if (penalties.length && !conduct) {
+    const top = countBy(penalties, (p) => str(p.restriction_type || p.restriction_reason))[0]
+    slides.push({ id: `${game}-penalties`, kicker: w.penaltiesKicker, big: { value: penalties.length, format: fmt }, title: w.penaltiesTitle, caption: top ? label(top[0]) : undefined })
+  }
+
+  if (slides.length < 2) return null
+  return { id: game, game, name: gameName(game), slides, summary: summary.slice(0, 6) }
+}
+
+export function allStories(account: Account): { general: Story; games: Story[] } {
+  const games: GameId[] = ['lol', 'valorant', 'tft', 'lor', 'wildrift', '2xko', 'other']
+  return {
+    general: generalStory(account),
+    games: games.map((g) => gameStory(account, g)).filter((s): s is Story => s !== null),
+  }
+}
