@@ -40,6 +40,8 @@ export interface ChatStats {
   messages: number
   games: number
   topMessage: { text: string; count: number } | null
+  /** Up to five messages written more than once, most repeated first. */
+  topMessages: { text: string; count: number }[]
   topWord: { word: string; count: number } | null
   gg: number
   longest: string | null
@@ -50,14 +52,17 @@ export function chatStats(account: Account, game?: GameId): ChatStats {
   const games = account.chat.filter((g) => !game || g.game === game)
   const messages = games.flatMap((g) => g.messages)
   const normalized = (s: string) => s.trim().toLowerCase()
-  const topMessage = countBy(messages, (m) => normalized(m.text))[0]
+  const repeated = countBy(messages, (m) => normalized(m.text)).filter(([text, n]) => text && n > 1)
+  const original = (key: string) => messages.find((m) => normalized(m.text) === key)!.text.trim()
+  const topMessages = repeated.slice(0, 5).map(([key, count]) => ({ text: original(key), count }))
   const words = messages.flatMap((m) => normalized(m.text).split(/[^\p{L}\p{N}']+/u).filter((w) => w.length >= 2 && !STOPWORDS.has(w)))
   const topWord = countBy(words, (w) => w)[0]
   const longest = messages.reduce<string | null>((best, m) => (!best || m.text.length > best.length ? m.text : best), null)
   return {
     messages: messages.length,
     games: games.filter((g) => g.messages.length).length,
-    topMessage: topMessage && topMessage[1] > 1 ? { text: messages.find((m) => normalized(m.text) === topMessage[0])!.text, count: topMessage[1] } : null,
+    topMessage: topMessages[0] ?? null,
+    topMessages,
     topWord: topWord && topWord[1] > 1 ? { word: topWord[0], count: topWord[1] } : null,
     gg: messages.filter((m) => /\bgg\b/i.test(m.text)).length,
     longest,
@@ -128,6 +133,32 @@ export function matchStats(rows: Row[]): MatchStats | null {
   }
 }
 
+/* ---------- Estimated matches ---------- */
+
+/**
+ * League and TFT exports carry no match history, only one chat file per match.
+ * Those files count the matches; hours come from a typical match length.
+ */
+export const AVERAGE_MATCH_MINUTES: Partial<Record<GameId, number>> = { lol: 30, tft: 35 }
+const ESTIMATED_GAMES = Object.keys(AVERAGE_MATCH_MINUTES) as GameId[]
+
+export function estimatedMatches(account: Account, game: GameId): MatchStats | null {
+  const minutes = AVERAGE_MATCH_MINUTES[game]
+  if (!minutes) return null
+  const perMatch = account.chat.filter((c) => c.game === game && c.perMatch)
+  const rows = perMatch.map((c) => ({ game_start_time_utc: c.date ? c.date.toISOString() : null }))
+  const stats = matchStats(rows)
+  return stats && { ...stats, hours: (stats.total * minutes) / 60 }
+}
+
+/** Match stats from the match history, or estimated from chat files. */
+export function gameMatches(account: Account, game: GameId): { stats: MatchStats; estimated: boolean } | null {
+  const real = matchStats(datasetRows(account, game, /match_history/))
+  if (real) return { stats: real, estimated: false }
+  const est = estimatedMatches(account, game)
+  return est ? { stats: est, estimated: true } : null
+}
+
 /* ---------- General ---------- */
 
 export interface GeneralStats {
@@ -144,7 +175,9 @@ export interface GeneralStats {
   paid: { total: number; currency: string; count: number } | null
   topYear: { year: number; amount: number } | null
   biggest: { amount: number; date: Date | null; game: GameId } | null
-  matchesByGame: { game: GameId; total: number; hours: number | null }[]
+  matchesByGame: { game: GameId; total: number; hours: number | null; estimated: boolean }[]
+  /** Games whose hours are estimated from an average match length. */
+  estimated: GameId[]
   matches: number
   hoursPlayed: number
   chat: ChatStats
@@ -178,6 +211,14 @@ export function generalStats(account: Account): GeneralStats {
   const topYearEntry = [...byYear].sort((a, b) => b[1] - a[1])[0]
   const biggest = payments.reduce<(typeof payments)[number] | null>((b, p) => (!b || p.amount > b.amount ? p : b), null)
 
+  const byGame = [
+    ...account.matches.map((m) => ({ game: m.game, total: m.total, hours: m.hours, estimated: false })),
+    ...ESTIMATED_GAMES.filter((g) => !account.matches.some((m) => m.game === g)).flatMap((g) => {
+      const e = estimatedMatches(account, g)
+      return e ? [{ game: g, total: e.total, hours: e.hours, estimated: true }] : []
+    }),
+  ].sort((a, b) => b.total - a.total)
+
   const months = countBy(loginDates.filter((d): d is Date => d !== null), (d) => String(monthIndex(d)))
     .map(([idx, count]) => ({ date: monthDate(Number(idx)), count }))
     .sort((a, b) => a.date.getTime() - b.date.getTime())
@@ -196,9 +237,10 @@ export function generalStats(account: Account): GeneralStats {
     paid: payments.length ? { total: payments.reduce((s, p) => s + p.amount, 0), currency, count: payments.length } : null,
     topYear: topYearEntry ? { year: topYearEntry[0], amount: topYearEntry[1] } : null,
     biggest: biggest ? { amount: biggest.amount, date: biggest.date, game: biggest.game } : null,
-    matchesByGame: account.matches.map((m) => ({ game: m.game, total: m.total, hours: m.hours })).sort((a, b) => b.total - a.total),
-    matches: account.matches.reduce((n, m) => n + m.total, 0),
-    hoursPlayed: account.matches.reduce((n, m) => n + (m.hours ?? 0), 0),
+    matchesByGame: byGame,
+    estimated: byGame.filter((m) => m.estimated).map((m) => m.game),
+    matches: byGame.reduce((n, m) => n + m.total, 0),
+    hoursPlayed: byGame.reduce((n, m) => n + (m.hours ?? 0), 0),
     chat: chatStats(account),
     reportsMade: account.reports.reduce((n, r) => n + sum(r.made), 0),
     reportsReceived: account.reports.reduce((n, r) => n + sum(r.received), 0),
@@ -244,6 +286,34 @@ export function lolStoreStats(account: Account): LolStoreStats | null {
     collection: countBy(purchases, (r) => kind(str(r.item_id).toLowerCase())).filter(([k]) => k !== 'other') as [CollectionKey, number][],
     paid: account.payments.filter((p) => p.game === 'lol').reduce((s, p) => s + p.amount, 0),
   }
+}
+
+export interface PaidCosmetic {
+  kind: 'skin' | 'emote'
+  id: number
+  rp: number
+  gift: boolean
+  date: Date | null
+}
+
+/** Skins and emotes paid with RP, which is bought with real money. Refunds excluded. */
+export function paidCosmetics(account: Account): PaidCosmetic[] {
+  const rows = account.datasets.filter((d) => d.game === 'lol' && /store_transactions/.test(d.name)).flatMap((d) => d.rows ?? [])
+  const out: PaidCosmetic[] = []
+  const refunds = new Map<string, number>()
+  for (const r of rows) if (/REFUND/.test(str(r.type))) refunds.set(str(r.item_id), (refunds.get(str(r.item_id)) ?? 0) + 1)
+  for (const r of rows) {
+    const rp = -(num(r.rp_delta) ?? 0)
+    const m = /^(championsskin|emote)_(\d+)$/i.exec(str(r.item_id))
+    if (!m || rp <= 0 || /REFUND/.test(str(r.type))) continue
+    const pending = refunds.get(str(r.item_id)) ?? 0
+    if (str(r.is_refunded) === '1' || pending) {
+      refunds.set(str(r.item_id), Math.max(0, pending - 1))
+      continue
+    }
+    out.push({ kind: m[1].toLowerCase() === 'emote' ? 'emote' : 'skin', id: Number(m[2]), rp, gift: /GIFT/.test(str(r.type)), date: parseDate(r.created) })
+  }
+  return out.sort((a, b) => b.rp - a.rp || (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
 }
 
 export function datasetRows(account: Account, game: GameId, re: RegExp): Row[] {

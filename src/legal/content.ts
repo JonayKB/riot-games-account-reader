@@ -90,13 +90,15 @@ const es: LegalTexts = {
           body: [
             'El sitio no usa cookies ni herramientas de analítica, publicidad o seguimiento.',
             'Si eliges un idioma, se guarda esa preferencia (la clave «lang») en el almacenamiento local de tu navegador para recordarla en tu próxima visita. Es estrictamente necesaria para darte el servicio que pides y no contiene datos personales. Puedes borrarla desde los ajustes de tu navegador.',
+            'Si añades una foto de perfil en el Wrapped, se guarda reducida en el almacenamiento local de tu navegador (la clave «avatar») y nunca se envía a ningún sitio. Puedes quitarla desde el propio Wrapped.',
           ],
         },
         {
           title: 'Alojamiento',
           body: [
             'El sitio está alojado en GitHub Pages (GitHub, Inc.). Como cualquier servidor web, GitHub puede registrar datos técnicos de la conexión, como tu dirección IP, para servir la página y por seguridad. Ese tratamiento lo hace GitHub conforme a su declaración de privacidad: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement',
-            'Las fuentes tipográficas van incluidas en el sitio, así que no se hacen peticiones a otros servicios.',
+            'Las fuentes tipográficas van incluidas en el sitio.',
+            'Para mostrar las imágenes de los aspectos y emotes que compraste, tu navegador las descarga de los servidores públicos de Riot Games (ddragon.leagueoflegends.com) y de CommunityDragon (raw.communitydragon.org). Esas peticiones solo indican qué imagen se pide; no incluyen tu archivo ni tus datos de cuenta, aunque esos servidores verán tu dirección IP como cualquier web.',
           ],
         },
         {
@@ -214,13 +216,15 @@ const en: LegalTexts = {
           body: [
             'The site uses no cookies and no analytics, advertising or tracking tools.',
             'If you pick a language, that preference (the “lang” key) is saved in your browser’s local storage so it is remembered next time. It is strictly necessary to provide the service you ask for and holds no personal data. You can delete it in your browser settings.',
+            'If you add a profile photo in Wrapped, a reduced copy is saved in your browser’s local storage (the “avatar” key) and is never sent anywhere. You can remove it from Wrapped itself.',
           ],
         },
         {
           title: 'Hosting',
           body: [
             'The site is hosted on GitHub Pages (GitHub, Inc.). Like any web server, GitHub may log technical connection data, such as your IP address, to serve the page and for security. GitHub handles that under its privacy statement: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement',
-            'Fonts are bundled with the site, so no requests are made to other services.',
+            'Fonts are bundled with the site.',
+            'To show the skins and emotes you bought, your browser downloads their pictures from Riot Games’ public servers (ddragon.leagueoflegends.com) and CommunityDragon (raw.communitydragon.org). Those requests only name the picture requested; they never include your file or account data, although those servers see your IP address like any website.',
           ],
         },
         {

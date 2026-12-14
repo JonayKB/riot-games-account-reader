@@ -140,6 +140,8 @@ export interface ChatGame {
   date: Date | null
   platform: string
   source: string
+  /** True when the file holds exactly one match (League and TFT). */
+  perMatch: boolean
   messages: ChatMessage[]
 }
 
@@ -182,6 +184,7 @@ export function extractChat(datasets: Dataset[]): ChatGame[] {
         date: parseDate(data.match_date_utc) ?? messages[0]?.time ?? null,
         platform: str(data.platform_id).toUpperCase(),
         source: ds.path,
+        perMatch: true,
         messages,
       })
     } else if (ds.rows?.length) {
@@ -195,7 +198,7 @@ export function extractChat(datasets: Dataset[]): ChatGame[] {
       }
       for (const [gameId, messages] of groups) {
         messages.sort((a, b) => (a.time?.getTime() ?? 0) - (b.time?.getTime() ?? 0))
-        games.push({ gameId, game: ds.game, date: messages[0]?.time ?? null, platform: '', source: ds.path, messages })
+        games.push({ gameId, game: ds.game, date: messages[0]?.time ?? null, platform: '', source: ds.path, perMatch: false, messages })
       }
     }
   }

@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { Play } from 'lucide-react'
+import { allStories } from '../wrapped/slides'
 import type { Account, GameId } from '../lib/model'
 import { gameName } from '../lib/model'
 import { label, t } from '../i18n'
@@ -22,6 +24,7 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
     [account.logins],
   )
 
+  const stories = useMemo(() => allStories(account), [account])
   const spend = totalsByCurrency(account)
   const messages = account.chat.reduce((n, g) => n + g.messages.length, 0)
   const chatGames = account.chat.filter((g) => g.messages.length).length
@@ -44,6 +47,23 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
         title={account.riotId || o.yourAccount}
         sub={`${o.sub(formatNumber(account.files.size))}${account.platform ? ` · ${account.platform}` : ''}`}
       />
+
+      <button className="wrapped-banner" type="button" onClick={() => go('wrapped')}>
+        <div className="wrapped-banner-art" aria-hidden>
+          {stories.games.filter((g) => g.image).map((g) => <img key={g.id} src={g.image!} alt="" />)}
+        </div>
+        <div className="wrapped-banner-body">
+          <div className="wrapped-banner-text">
+            <span className="story-kicker">{m.wrapped.nav}</span>
+            <span className="wrapped-banner-title">{m.wrapped.bannerTitle}</span>
+            <span className="secondary">{stories.general.summary.slice(0, 3).map((x) => `${x.value} ${x.label.toLowerCase()}`).join(' · ')}</span>
+          </div>
+          <span className="button primary wrapped-banner-cta">
+            <Play size={16} strokeWidth={1.5} aria-hidden />
+            {m.wrapped.bannerCta}
+          </span>
+        </div>
+      </button>
 
       <div className="grid stats">
         <Stat
@@ -83,7 +103,24 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
 
       {account.matches.length > 0 && (
         <Section title={o.matchesByGame}>
-          <div className="grid stats">
+          <button className="wrapped-banner" type="button" onClick={() => go('wrapped')}>
+        <div className="wrapped-banner-art" aria-hidden>
+          {stories.games.filter((g) => g.image).map((g) => <img key={g.id} src={g.image!} alt="" />)}
+        </div>
+        <div className="wrapped-banner-body">
+          <div className="wrapped-banner-text">
+            <span className="story-kicker">{m.wrapped.nav}</span>
+            <span className="wrapped-banner-title">{m.wrapped.bannerTitle}</span>
+            <span className="secondary">{stories.general.summary.slice(0, 3).map((x) => `${x.value} ${x.label.toLowerCase()}`).join(' · ')}</span>
+          </div>
+          <span className="button primary wrapped-banner-cta">
+            <Play size={16} strokeWidth={1.5} aria-hidden />
+            {m.wrapped.bannerCta}
+          </span>
+        </div>
+      </button>
+
+      <div className="grid stats">
             {account.matches.map((x) => (
               <button key={x.source} className="card stat" style={{ textAlign: 'left' }} type="button" onClick={() => go(`game/${x.game}`)}>
                 <span className="stat-label">{gameName(x.game)}</span>

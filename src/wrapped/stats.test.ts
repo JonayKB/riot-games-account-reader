@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { buildAccount } from '../lib/model'
 import { readExportZip } from '../lib/zip'
-import { chatStats, generalStats, lolStoreStats, matchStats } from './stats'
+import { chatStats, gameMatches, generalStats, lolStoreStats, matchStats, paidCosmetics } from './stats'
 import { allStories } from './slides'
 
 const match = (outcome: string, day: number) => ({
@@ -24,6 +24,8 @@ async function account() {
       { type: 'PURCHASE', item_id: 'championsskin_1', rp_delta: -1350 },
       { type: 'PURCHASE', item_id: 'championsskin_2', rp_delta: -975 },
       { type: 'PURCHASE', item_id: 'emote_3', rp_delta: -350 },
+      { type: 'PURCHASED_GIFT', item_id: 'championsskin_4', rp_delta: -520 },
+      { type: 'PURCHASE', item_id: 'championsskin_5', rp_delta: 0, ip_delta: -10 },
       { type: 'USER_PURCHASED_RP', item_id: 'rp_1', rp_delta: 2800 },
       { type: 'REFUND', item_id: 'championsskin_2', rp_delta: 975 },
     ],
@@ -46,6 +48,20 @@ async function account() {
 }
 
 describe('wrapped stats', () => {
+  it('lists cosmetics paid with RP, without refunds or free unlocks', async () => {
+    const paid = paidCosmetics(await account())
+    expect(paid.map((p) => [p.kind, p.id, p.gift])).toEqual([
+      ['skin', 1, false], ['skin', 4, true], ['emote', 3, false],
+    ])
+  })
+
+  it('estimates League matches from per-match chat files', async () => {
+    const lol = gameMatches(await account(), 'lol')!
+    expect(lol.estimated).toBe(true)
+    expect(lol.stats.total).toBe(1)
+    expect(lol.stats.hours).toBeCloseTo(0.5)
+  })
+
   it('computes streaks, win rate and modes', async () => {
     const a = await account()
     const m = matchStats(a.datasets.find((d) => d.game === 'valorant')!.rows!)!
@@ -62,14 +78,15 @@ describe('wrapped stats', () => {
     expect(c.messages).toBe(3)
     expect(c.topMessage?.count).toBe(2)
     expect(c.gg).toBe(2)
+    expect(c.topMessages).toEqual([{ text: 'gg', count: 2 }])
   })
 
   it('summarizes the LoL store', async () => {
     const s = lolStoreStats(await account())!
-    expect(s.rpSpent).toBe(2675)
+    expect(s.rpSpent).toBe(3195)
     expect(s.rpBought).toBe(2800)
     expect(s.refunds).toBe(1)
-    expect(s.collection[0]).toEqual(['skins', 2])
+    expect(s.collection[0]).toEqual(['skins', 4])
   })
 
   it('builds general stats and stories', async () => {

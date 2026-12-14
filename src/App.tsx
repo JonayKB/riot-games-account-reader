@@ -40,11 +40,11 @@ function readRoute(): Route {
   return (r || 'overview') as Route
 }
 
-function NavItem({ route, current, go, icon: Icon, children, count, muted }: {
-  route: Route; current: Route; go: (r: Route) => void; icon: ComponentType<LucideProps>; children: string; count?: number; muted?: boolean
+function NavItem({ route, current, go, icon: Icon, children, count, muted, featured }: {
+  route: Route; current: Route; go: (r: Route) => void; icon: ComponentType<LucideProps>; children: string; count?: number; muted?: boolean; featured?: boolean
 }) {
   return (
-    <button className={`nav-item ${muted ? 'is-empty' : ''}`} type="button" aria-current={current === route ? 'page' : undefined} onClick={() => go(route)}>
+    <button className={`nav-item ${muted ? 'is-empty' : ''} ${featured ? 'is-featured' : ''}`} type="button" aria-current={current === route ? 'page' : undefined} onClick={() => go(route)}>
       <Icon size={16} strokeWidth={1.5} aria-hidden />
       <span>{children}</span>
       {count !== undefined && <span className="count">{formatNumber(count)}</span>}
@@ -158,7 +158,7 @@ export default function App() {
           <div className="nav-label">{n.account}</div>
           <nav className="nav">
             <NavItem route="overview" current={route} go={go} icon={LayoutGrid}>{n.overview}</NavItem>
-            <NavItem route="wrapped" current={route} go={go} icon={Clapperboard}>{m.wrapped.nav}</NavItem>
+            <NavItem route="wrapped" current={route} go={go} icon={Clapperboard} featured>{m.wrapped.nav}</NavItem>
             <NavItem route="chat" current={route} go={go} icon={MessageSquare} count={messages}>{n.chat}</NavItem>
             <NavItem route="activity" current={route} go={go} icon={KeyRound} count={account.logins.length}>{n.activity}</NavItem>
             <NavItem route="spending" current={route} go={go} icon={Receipt} count={account.payments.length}>{n.spending}</NavItem>

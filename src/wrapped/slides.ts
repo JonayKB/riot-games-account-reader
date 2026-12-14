@@ -3,7 +3,8 @@ import { gameName } from '../lib/model'
 import { label, t } from '../i18n'
 import { asRows, dateFormat, formatDate, formatMoney, formatNumber, str } from '../lib/values'
 import {
-  chatStats, countBy, datasetRecord, datasetRows, generalStats, lolStoreStats, matchStats, type ChatStats, type MatchStats,
+  AVERAGE_MATCH_MINUTES, chatStats, countBy, datasetRecord, datasetRows, gameMatches, generalStats, lolStoreStats, paidCosmetics,
+  type ChatStats, type MatchStats, type PaidCosmetic,
 } from './stats'
 
 export type Visual =
@@ -12,6 +13,7 @@ export type Visual =
   | { kind: 'list'; items: { name: string; value: number; display: string }[] }
   | { kind: 'versus'; left: { label: string; value: number }; right: { label: string; value: number } }
   | { kind: 'quote'; text: string; note: string }
+  | { kind: 'gallery'; items: PaidCosmetic[]; giftLabel: string }
 
 export interface Slide {
   id: string
@@ -33,6 +35,8 @@ export interface Story {
   id: string
   game: GameId | null
   name: string
+  /** Cover art served from /games, when the game has one. */
+  image: string | null
   slides: Slide[]
   summary: SummaryItem[]
 }
@@ -41,6 +45,8 @@ const fmt = (n: number) => formatNumber(Math.round(n))
 const pct = (n: number) => `${Math.round(n * 100)} %`
 const monthYear = (d: Date) => dateFormat({ month: 'long', year: 'numeric' }).format(d)
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
+const GAME_ART: GameId[] = ['lol', 'tft', 'valorant', 'lor', 'wildrift', '2xko']
+export const gameImage = (game: GameId | null) => (game && GAME_ART.includes(game) ? `./games/${game}.webp` : null)
 
 function chatSlides(c: ChatStats, idPrefix: string): Slide[] {
   const w = t().wrapped
@@ -59,6 +65,15 @@ function chatSlides(c: ChatStats, idPrefix: string): Slide[] {
     caption: c.gg ? w.gg(c.gg) : undefined,
     visual: quote,
   })
+  if (c.topMessages.length > 1) {
+    slides.push({
+      id: `${idPrefix}-top-messages`,
+      kicker: w.topMessagesKicker,
+      big: { text: `“${c.topMessages[0].text}”` },
+      title: w.topMessagesTitle,
+      visual: { kind: 'list', items: c.topMessages.map((m) => ({ name: m.text, value: m.count, display: `× ${fmt(m.count)}` })) },
+    })
+  }
   const all = c.channels.find(([ch]) => ch === 'ALL')?.[1] ?? 0
   const team = c.channels.find(([ch]) => ch === 'TEAM')?.[1] ?? 0
   if (all && team) {
@@ -71,6 +86,26 @@ function chatSlides(c: ChatStats, idPrefix: string): Slide[] {
     })
   }
   return slides
+}
+
+function reportSlides(account: Account, game: GameId | null, id: string): Slide[] {
+  const w = t().wrapped
+  const slide = reportSlide(account, game, id)
+  if (!slide) return []
+  const reasons = new Map<string, number>()
+  for (const r of account.reports.filter((g) => !game || g.game === game)) {
+    for (const [k, n] of Object.entries(r.received)) reasons.set(k, (reasons.get(k) ?? 0) + n)
+  }
+  const top = [...reasons].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])
+  const total = top.reduce((n, [, v]) => n + v, 0)
+  if (!top.length) return [slide]
+  return [slide, {
+    id: `${id}-reasons`,
+    kicker: w.reasonsKicker,
+    big: { value: total, format: fmt },
+    title: w.reasonsTitle,
+    visual: { kind: 'list', items: top.slice(0, 5).map(([k, v]) => ({ name: label(k), value: v, display: fmt(v) })) },
+  }]
 }
 
 function reportSlide(account: Account, game: GameId | null, id: string): Slide | null {
@@ -99,15 +134,16 @@ function gameOfScope(scope: string): GameId | null {
   return null
 }
 
-function matchSlides(m: MatchStats, id: string): Slide[] {
+function matchSlides(m: MatchStats, id: string, estimatedMinutes?: number): Slide[] {
   const w = t().wrapped
+  const range = m.first && m.last ? w.matchesCaption(monthYear(m.first), monthYear(m.last)) : undefined
   const slides: Slide[] = [{
     id: `${id}-matches`,
     kicker: w.matchesKicker,
     big: { value: m.total, format: fmt },
     title: w.matchesTitle,
-    caption: m.first && m.last ? w.matchesCaption(monthYear(m.first), monthYear(m.last)) : undefined,
-    extra: m.hours ? w.matchesHours(fmt(m.hours)) : undefined,
+    caption: estimatedMinutes && m.hours ? w.estimatedHours(fmt(m.hours), estimatedMinutes) : range,
+    extra: estimatedMinutes ? [range, w.estimatedMatches].filter(Boolean).join('. ') : m.hours ? w.matchesHours(fmt(m.hours)) : undefined,
   }]
   if (m.winRate !== null) {
     slides.push({
@@ -232,12 +268,12 @@ export function generalStory(account: Account): Story {
       big: { value: g.matches, format: fmt },
       title: w.gamesTitle,
       caption: g.hoursPlayed ? w.gamesCaption(fmt(g.hoursPlayed)) : undefined,
+      extra: g.estimated.length ? w.estimatedNote(g.estimated.map(gameName).join(', ')) : undefined,
       visual: { kind: 'list', items: g.matchesByGame.map((m) => ({ name: gameName(m.game), value: m.total, display: fmt(m.total) })) },
     })
   }
-  slides.push(...chatSlides(g.chat, 'general').slice(0, 1))
-  const conduct = reportSlide(account, null, 'conduct')
-  if (conduct) slides.push(conduct)
+  slides.push(...chatSlides(g.chat, 'general').filter((s) => !s.id.endsWith('-split')))
+  slides.push(...reportSlides(account, null, 'conduct'))
 
   const summary: SummaryItem[] = [
     g.years ? { label: w.sumYears, value: fmt(g.years) } : null,
@@ -250,7 +286,7 @@ export function generalStory(account: Account): Story {
     g.reportsMade ? { label: w.sumReports, value: fmt(g.reportsMade) } : null,
   ].filter((x): x is SummaryItem => x !== null)
 
-  return { id: 'general', game: null, name: w.general, slides, summary }
+  return { id: 'general', game: null, name: w.general, image: null, slides, summary }
 }
 
 export function gameStory(account: Account, game: GameId): Story | null {
@@ -258,7 +294,8 @@ export function gameStory(account: Account, game: GameId): Story | null {
   const slides: Slide[] = []
   const summary: SummaryItem[] = []
   const matchRows = datasetRows(account, game, /match_history/)
-  const m = matchStats(matchRows)
+  const played = gameMatches(account, game)
+  const m = played?.stats ?? null
 
   if (game === 'lol') {
     const s = lolStoreStats(account)
@@ -287,6 +324,19 @@ export function gameStory(account: Account, game: GameId): Story | null {
           caption: s.paid ? w.rpBoughtCaption(formatMoney(s.paid, account.payments.find((p) => p.game === 'lol')?.currency ?? 'EUR')) : undefined,
         })
       }
+      const paid = paidCosmetics(account)
+      if (paid.length) {
+        const skins = paid.filter((p) => p.kind === 'skin').length
+        const emotes = paid.length - skins
+        slides.push({
+          id: 'lol-paid-cosmetics',
+          kicker: w.paidKicker,
+          big: { value: paid.length, format: fmt },
+          title: w.paidSkinsTitle(skins, emotes),
+          caption: w.paidSkinsCaption(fmt(paid.reduce((n, p) => n + p.rp, 0)), paid.filter((p) => p.gift).length),
+          visual: { kind: 'gallery', items: paid, giftLabel: w.gift },
+        })
+      }
       if (s.refunds) slides.push({ id: 'lol-refunds', kicker: w.refundsKicker, big: { value: s.refunds, format: fmt }, title: w.refundsTitle })
       summary.push({ label: w.sumRp, value: fmt(s.rpSpent) })
       const skins = s.collection.find(([k]) => k === 'skins')
@@ -295,7 +345,7 @@ export function gameStory(account: Account, game: GameId): Story | null {
   }
 
   if (m) {
-    slides.push(...matchSlides(m, game))
+    slides.push(...matchSlides(m, game, played?.estimated ? AVERAGE_MATCH_MINUTES[game] : undefined))
     summary.push({ label: w.sumMatches, value: fmt(m.total) })
     if (m.winRate !== null) summary.push({ label: w.sumWinRate, value: pct(m.winRate) })
     if (m.hours) summary.push({ label: w.sumHours, value: fmt(m.hours) })
@@ -344,8 +394,9 @@ export function gameStory(account: Account, game: GameId): Story | null {
   slides.push(...chatSlides(chat, game))
   if (chat.messages) summary.push({ label: w.sumMessages, value: fmt(chat.messages) })
 
-  const conduct = reportSlide(account, game, `${game}-conduct`)
-  if (conduct) slides.push(conduct)
+  const conductSlides = reportSlides(account, game, `${game}-conduct`)
+  slides.push(...conductSlides)
+  const conduct = conductSlides.length > 0
 
   const penalties = account.penalties.filter((p) => gameOfScope(str(p.scope)) === game)
   if (penalties.length && !conduct) {
@@ -354,7 +405,7 @@ export function gameStory(account: Account, game: GameId): Story | null {
   }
 
   if (slides.length < 2) return null
-  return { id: game, game, name: gameName(game), slides, summary: summary.slice(0, 6) }
+  return { id: game, game, name: gameName(game), image: gameImage(game), slides, summary: summary.slice(0, 6) }
 }
 
 export function allStories(account: Account): { general: Story; games: Story[] } {

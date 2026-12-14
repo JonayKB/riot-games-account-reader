@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, Download, Pause, Play, RotateCcw, X } from '
 import { t } from '../i18n'
 import type { Slide, Story, Visual } from './slides'
 import { renderShareImage } from './shareImage'
+import { Gallery } from './Gallery'
+import { Avatar } from './avatar'
 
 const SLIDE_MS = 7000
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -78,6 +80,8 @@ function VisualView({ visual }: { visual: Visual }) {
         </div>
       )
     }
+    case 'gallery':
+      return <Gallery items={visual.items} giftLabel={visual.giftLabel} />
     case 'quote':
       return (
         <figure className="sv-quote">
@@ -92,7 +96,7 @@ function SlideView({ slide }: { slide: Slide }) {
   return (
     <div className="story-slide" key={slide.id}>
       <span className="story-kicker">{slide.kicker}</span>
-      <div className="story-big">{'text' in slide.big ? slide.big.text : <CountUp value={slide.big.value} format={slide.big.format} />}</div>
+      <div className={`story-big ${'text' in slide.big && slide.big.text.length > 10 ? 'long' : ''}`}>{'text' in slide.big ? slide.big.text : <CountUp value={slide.big.value} format={slide.big.format} />}</div>
       <h2 className="story-title">{slide.title}</h2>
       {slide.caption && <p className="story-caption">{slide.caption}</p>}
       {slide.extra && <p className="story-caption muted">{slide.extra}</p>}
@@ -101,9 +105,10 @@ function SlideView({ slide }: { slide: Slide }) {
   )
 }
 
-export function StoryPlayer({ story, who, games, onClose, onPick }: {
+export function StoryPlayer({ story, who, avatar, games, onClose, onPick }: {
   story: Story
   who: string
+  avatar: string | null
   /** Shown on the last card of the general story. */
   games: Story[]
   onClose: () => void
@@ -170,7 +175,7 @@ export function StoryPlayer({ story, who, games, onClose, onPick }: {
   async function download() {
     setSaving(true)
     try {
-      const blob = await renderShareImage(story, who)
+      const blob = await renderShareImage(story, who, avatar)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -184,6 +189,7 @@ export function StoryPlayer({ story, who, games, onClose, onPick }: {
 
   return (
     <div className="story" role="dialog" aria-modal="true" aria-label={`${w.nav} · ${story.name}`}>
+      {story.image && <div className="story-bg" style={{ backgroundImage: `url(${story.image})` }} aria-hidden />}
       <div className="story-top">
         <div className="story-progress" aria-hidden>
           {Array.from({ length: total }, (_, i) => (
@@ -193,7 +199,10 @@ export function StoryPlayer({ story, who, games, onClose, onPick }: {
           ))}
         </div>
         <div className="story-head">
-          <span className="story-name">{w.nav} · {story.name}</span>
+          <span className="story-name">
+            <Avatar src={avatar} name={who} size={24} />
+            {w.nav} · {story.name}
+          </span>
           <div className="story-controls">
             {!isSummary && (
               <button className="icon-button" type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? w.resume : w.pause}>
@@ -217,7 +226,10 @@ export function StoryPlayer({ story, who, games, onClose, onPick }: {
         ) : (
           <div className="story-slide story-summary" key="summary">
             <span className="story-kicker">{w.summaryKicker}</span>
-            <h2 className="story-summary-title">{w.summaryTitle(who)}</h2>
+            <div className="story-summary-head">
+              <Avatar src={avatar} name={who} size={64} />
+              <h2 className="story-summary-title">{w.summaryTitle(who)}</h2>
+            </div>
             <div className="story-stats">
               {story.summary.map((item, i) => (
                 <div key={item.label} className={`story-stat ${i === 0 ? 'lead' : ''}`} style={{ animationDelay: `${i * 50}ms` }}>
