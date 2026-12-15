@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "og": "./scripts/build-og-image.sh"
+    "og": "node scripts/build-og-image.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

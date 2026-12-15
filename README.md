@@ -4,7 +4,9 @@ Visor para el export de datos personales de una cuenta de Riot Games. Abres el `
 
 **Web:** https://riot.jonaykb.com/
 
-Disponible en español, inglés, francés, alemán y portugués (se detecta el idioma del navegador y se puede cambiar).
+Disponible en español, inglés, francés, alemán y portugués (se detecta el idioma del navegador y se puede cambiar). Cada idioma tiene su propia dirección con su vista previa al compartir: [/es/](https://riot.jonaykb.com/es/), [/fr/](https://riot.jonaykb.com/fr/), [/de/](https://riot.jonaykb.com/de/) y [/pt/](https://riot.jonaykb.com/pt/).
+
+Se puede instalar como app y funciona sin conexión después de la primera visita.
 
 ## Privacidad
 
@@ -36,7 +38,8 @@ Desde el [soporte de Riot](https://support.riotgames.com/en-us/riot/account/requ
 pnpm install
 pnpm dev      # servidor local
 pnpm test     # tests (vitest)
-pnpm build    # build estática en dist/
+pnpm build    # build estática en dist/ (incluye /es/, /fr/, /de/, /pt/ y sw.js)
+pnpm og       # regenera las imágenes Open Graph e iconos (necesita Firefox e ImageMagick)
 ```
 
 Vite + React + TypeScript, `fflate` para descomprimir y `@tanstack/react-virtual` para tablas grandes. Cada push a `main` se despliega en GitHub Pages con `.github/workflows/deploy.yml`.

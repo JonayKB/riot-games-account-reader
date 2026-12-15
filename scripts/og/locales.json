@@ -1,0 +1,52 @@
+{
+  "en": {
+    "path": "",
+    "ogLocale": "en_US",
+    "title": "Account Reader · Read your Riot Games data export",
+    "description": "Read your Riot Games personal data export in your browser: chat, purchases, logins, penalties, reports and your own Wrapped. Nothing is uploaded.",
+    "ogDescription": "Chats, purchases, logins, penalties and your own Wrapped from the zip Riot sends you. Read in your browser, nothing is uploaded.",
+    "headline": ["Everything Riot keeps about your account, ", "in order"],
+    "sub": "Chats, purchases, logins, penalties and your own Wrapped. Read in your browser, nothing uploaded.",
+    "rows": ["Chat, store", "Logins", "Matches", "Penalties", "Tickets", "Your stories"]
+  },
+  "es": {
+    "path": "es/",
+    "ogLocale": "es_ES",
+    "title": "Account Reader · Lee el export de datos de tu cuenta de Riot Games",
+    "description": "Lee el export de datos personales de Riot Games en tu navegador: chat, compras, inicios de sesión, sanciones, reportes y tu propio Wrapped. No se sube nada.",
+    "ogDescription": "Chats, compras, inicios de sesión, sanciones y tu propio Wrapped a partir del zip que te envía Riot. Se lee en tu navegador, no se sube nada.",
+    "headline": ["Todo lo que Riot guarda de tu cuenta, ", "ordenado"],
+    "sub": "Chats, compras, inicios de sesión, sanciones y tu propio Wrapped. Se lee en tu navegador, no se sube nada.",
+    "rows": ["Chat, tienda", "Inicios de sesión", "Partidas", "Sanciones", "Tickets", "Tus historias"]
+  },
+  "fr": {
+    "path": "fr/",
+    "ogLocale": "fr_FR",
+    "title": "Account Reader · Lis l’export de données de ton compte Riot Games",
+    "description": "Lis l’export de données personnelles de Riot Games dans ton navigateur : chat, achats, connexions, sanctions, signalements et ton propre Wrapped. Rien n’est envoyé.",
+    "ogDescription": "Chats, achats, connexions, sanctions et ton propre Wrapped à partir du zip envoyé par Riot. Lu dans ton navigateur, rien n’est envoyé.",
+    "headline": ["Tout ce que Riot garde sur ton compte, ", "bien rangé"],
+    "sub": "Chats, achats, connexions, sanctions et ton propre Wrapped. Lu dans ton navigateur, rien n’est envoyé.",
+    "rows": ["Chat, boutique", "Connexions", "Parties", "Sanctions", "Tickets", "Tes histoires"]
+  },
+  "de": {
+    "path": "de/",
+    "ogLocale": "de_DE",
+    "title": "Account Reader · Lies den Datenexport deines Riot-Games-Kontos",
+    "description": "Lies den persönlichen Datenexport von Riot Games im Browser: Chat, Käufe, Anmeldungen, Strafen, Meldungen und dein eigenes Wrapped. Nichts wird hochgeladen.",
+    "ogDescription": "Chats, Käufe, Anmeldungen, Strafen und dein eigenes Wrapped aus dem Zip, das Riot dir schickt. Im Browser gelesen, nichts wird hochgeladen.",
+    "headline": ["Alles, was Riot über dein Konto speichert, ", "übersichtlich"],
+    "sub": "Chats, Käufe, Anmeldungen, Strafen und dein eigenes Wrapped. Im Browser gelesen, nichts wird hochgeladen.",
+    "rows": ["Chat, Shop", "Anmeldungen", "Spiele", "Strafen", "Tickets", "Deine Storys"]
+  },
+  "pt": {
+    "path": "pt/",
+    "ogLocale": "pt_BR",
+    "title": "Account Reader · Leia a exportação de dados da sua conta Riot Games",
+    "description": "Leia a exportação de dados pessoais da Riot Games no seu navegador: chat, compras, logins, punições, denúncias e o seu próprio Wrapped. Nada é enviado.",
+    "ogDescription": "Chats, compras, logins, punições e o seu próprio Wrapped a partir do zip que a Riot envia. Lido no seu navegador, nada é enviado.",
+    "headline": ["Tudo o que a Riot guarda da sua conta, ", "organizado"],
+    "sub": "Chats, compras, logins, punições e o seu próprio Wrapped. Lido no seu navegador, nada é enviado.",
+    "rows": ["Chat, loja", "Logins", "Partidas", "Punições", "Tickets", "Suas histórias"]
+  }
+}

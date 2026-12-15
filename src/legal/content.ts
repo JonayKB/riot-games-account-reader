@@ -7,7 +7,7 @@ export const REPO_URL = 'https://github.com/JonayKB/riot-games-account-reader'
 export const CONTACT_URL = `${REPO_URL}/issues`
 export const SITE_URL = 'https://riot.jonaykb.com/'
 export const YEAR = 2026
-export const UPDATED = '2026-12-14'
+export const UPDATED = '2026-12-15'
 
 /** Riot's required disclaimer for fan projects ("Legal Jibber Jabber"), kept verbatim in English. */
 export const RIOT_DISCLAIMER =
@@ -91,6 +91,7 @@ const es: LegalTexts = {
             'El sitio no usa cookies ni herramientas de analítica, publicidad o seguimiento.',
             'Si eliges un idioma, se guarda esa preferencia (la clave «lang») en el almacenamiento local de tu navegador para recordarla en tu próxima visita. Es estrictamente necesaria para darte el servicio que pides y no contiene datos personales. Puedes borrarla desde los ajustes de tu navegador.',
             'Si añades una foto de perfil en el Wrapped, se guarda reducida en el almacenamiento local de tu navegador (la clave «avatar») y nunca se envía a ningún sitio. Puedes quitarla desde el propio Wrapped.',
+            'Para que la web funcione sin conexión, tu navegador guarda una copia de los archivos del propio sitio (código, estilos, fuentes e imágenes de los juegos) en su caché mediante un service worker. Esa caché nunca contiene tu zip ni nada leído de él, y puedes borrarla desde los ajustes de tu navegador.',
           ],
         },
         {
@@ -217,6 +218,7 @@ const en: LegalTexts = {
             'The site uses no cookies and no analytics, advertising or tracking tools.',
             'If you pick a language, that preference (the “lang” key) is saved in your browser’s local storage so it is remembered next time. It is strictly necessary to provide the service you ask for and holds no personal data. You can delete it in your browser settings.',
             'If you add a profile photo in Wrapped, a reduced copy is saved in your browser’s local storage (the “avatar” key) and is never sent anywhere. You can remove it from Wrapped itself.',
+            'So the site works offline, your browser keeps a copy of the site’s own files (code, styles, fonts and game images) in its cache through a service worker. That cache never holds your zip or anything read from it, and you can clear it in your browser settings.',
           ],
         },
         {

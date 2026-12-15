@@ -24,7 +24,18 @@ export function isLang(v: unknown): v is Lang {
   return typeof v === 'string' && v in LANGUAGES
 }
 
+/** Pages /es/, /fr/, /de/ and /pt/ are copies of the site with their own link previews. */
+const PATH_LANG = /\/(es|fr|de|pt)\/(index\.html)?$/
+
+function pathLanguage(): Lang | null {
+  const hit = PATH_LANG.exec(window.location.pathname)?.[1]
+  return isLang(hit) ? hit : null
+}
+
 export function detectLanguage(): Lang {
+  // A localized link says which language the reader wants.
+  const fromPath = pathLanguage()
+  if (fromPath) return fromPath
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (isLang(saved)) return saved
@@ -46,6 +57,11 @@ export function setLanguage(lang: Lang, persist = false) {
       localStorage.setItem(STORAGE_KEY, lang)
     } catch {
       // ignore
+    }
+    // On a localized page, keep the address in step so a reload or a shared link stays in this language.
+    // Those pages carry <base href="../">, so the new path resolves from the site root.
+    if (pathLanguage()) {
+      history.replaceState(history.state, '', `${lang === 'en' ? '' : `${lang}/`}${window.location.hash}`)
     }
   }
 }
