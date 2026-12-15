@@ -66,7 +66,7 @@ export function BarChart({ bars, height = 300, format = formatNumber, unit = '' 
           </g>
         ))}
         {bars.map((b, i) => (
-          <path key={b.key} className={`bar ${i === peak ? 'is-peak' : ''} ${i === hover ? 'is-hover' : ''}`} d={barPath(i, b.value)} />
+          <path key={b.key} className={`bar ${i === peak ? 'is-peak' : ''} ${i === hover ? 'is-hover' : ''}`} d={barPath(i, b.value)} style={{ animationDelay: `${Math.min(i * (600 / bars.length), 600)}ms` }} />
         ))}
         {bars.map((b, i) =>
           b.tick ? (

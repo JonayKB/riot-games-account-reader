@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Crosshair, FolderArchive, FolderTree, Gavel, Hexagon, Joystick, KeyRound, LayoutGrid, Layers,
   Clapperboard, LifeBuoy, MessageSquare, Receipt, Smartphone, Swords, Upload, Folder, type LucideProps,
@@ -22,6 +23,7 @@ import { Support } from './views/Support'
 import { GamePage, isChatFile } from './views/GamePage'
 import { Files } from './views/Files'
 import { Wrapped } from './views/Wrapped'
+import { reducedMotion } from './components/CountUp'
 
 export type Route =
   | 'overview' | 'wrapped' | 'chat' | 'activity' | 'spending' | 'conduct' | 'support' | 'files'
@@ -68,8 +70,14 @@ export default function App() {
 
   const go = (r: Route) => {
     if (!route.startsWith('legal/')) setLastRoute(route)
-    window.location.hash = `/${r}`
-    window.scrollTo({ top: 0 })
+    const apply = () => {
+      flushSync(() => setRoute(r))
+      window.location.hash = `/${r}`
+      window.scrollTo({ top: 0 })
+    }
+    // Cross-fade between pages where the browser supports it; the new page then runs its own entrance.
+    if (r !== route && document.startViewTransition && !reducedMotion()) document.startViewTransition(apply)
+    else apply()
   }
 
   function changeLang(l: Lang) {

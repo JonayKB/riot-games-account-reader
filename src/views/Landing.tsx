@@ -2,6 +2,7 @@ import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { FolderArchive, FolderClosed, LoaderCircle, ShieldCheck, Upload } from 'lucide-react'
 import { t } from '../i18n'
 
+const ART = ['lol', 'valorant', 'tft', 'lor', 'wildrift', '2xko'] as const
 const FOLDERS = ['riotAccount', 'leagueoflegends', 'penalties', 'valorant', 'legendsofruneterra', 'wildrift', '2XKO', 'zendesk'] as const
 
 export function Landing({ onFile, loading, error, topRight, footer }: {
@@ -26,8 +27,9 @@ export function Landing({ onFile, loading, error, topRight, footer }: {
     <>
       <div className="landing-top">{topRight}</div>
       <main className="landing">
-        <div className="landing-inner enter">
-          <div>
+        <div className="landing-glow" aria-hidden />
+        <div className="landing-inner">
+          <div className="landing-copy">
             <div className="brand" style={{ padding: 0 }}>
               <span className="brand-mark"><FolderArchive size={13} strokeWidth={2} /></span>
               <span className="brand-name">Account Reader</span>
@@ -49,34 +51,40 @@ export function Landing({ onFile, loading, error, topRight, footer }: {
             </p>
           </div>
 
-          <div
-            className={`drop ${over ? 'is-over' : ''}`}
-            onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-            onDragLeave={() => setOver(false)}
-            onDrop={onDrop}
-          >
-            <div className="drop-inner">
-              <div className="drop-top">
-                <span className="source" style={{ fontSize: 13 }}><span>Username-TAG.zip</span></span>
-                <span className="tag">JSON</span>
+          <div className="drop-wrap">
+            <div className="landing-art" aria-hidden>
+              {ART.map((g) => <img key={g} src={`./games/${g}.webp`} alt="" />)}
+            </div>
+            <div
+              className={`drop ${over ? 'is-over' : ''} ${loading ? 'is-loading' : ''}`}
+              onDragOver={(e) => { e.preventDefault(); setOver(true) }}
+              onDragLeave={() => setOver(false)}
+              onDrop={onDrop}
+            >
+              <div className="drop-inner">
+                <div className="drop-top">
+                  <span className="source" style={{ fontSize: 13 }}><span>Username-TAG.zip</span></span>
+                  <span className="tag">JSON</span>
+                </div>
+                <div className="archive" aria-hidden>
+                  {FOLDERS.map((folder, i) => (
+                    <div className="archive-row" key={folder} style={{ animationDelay: `${300 + i * 50}ms` }}>
+                      <FolderClosed size={16} strokeWidth={1.5} />
+                      <span>{folder}/</span>
+                      <span className="what">{l.archive[folder]}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="drop-foot">
+                  {loading ? (
+                    <span className="loading"><LoaderCircle size={16} className="spin" aria-hidden /> {l.reading}</span>
+                  ) : (
+                    <span>{l.drop}</span>
+                  )}
+                </div>
+                {error && <div className="error" role="alert">{error}</div>}
               </div>
-              <div className="archive" aria-hidden>
-                {FOLDERS.map((folder) => (
-                  <div className="archive-row" key={folder}>
-                    <FolderClosed size={16} strokeWidth={1.5} />
-                    <span>{folder}/</span>
-                    <span className="what">{l.archive[folder]}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="drop-foot">
-                {loading ? (
-                  <span className="loading"><LoaderCircle size={16} className="spin" aria-hidden /> {l.reading}</span>
-                ) : (
-                  <span>{l.drop}</span>
-                )}
-              </div>
-              {error && <div className="error" role="alert">{error}</div>}
+              {loading && <div className="drop-progress" aria-hidden />}
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import { formatDateTime, formatMoney, formatNumber, num, str, type Row } from '.
 import { ChartCard } from '../components/ChartCard'
 import { DataTable, type Column } from '../components/DataTable'
 import { Card, Empty, PageHead, RankList, Section, Stat } from '../components/ui'
+import { CountUp } from '../components/CountUp'
 import { totalsByCurrency } from './Overview'
 
 export function Spending({ account }: { account: Account }) {
@@ -62,9 +63,9 @@ export function Spending({ account }: { account: Account }) {
       <PageHead title={s.title} sub={s.sub} />
 
       <div className="grid stats">
-        <Stat label={o.paid} value={totals.length ? formatMoney(totals[0][1], totals[0][0]) : '—'} note={o.payments(account.payments.length)} />
-        <Stat label={s.rpSpent} value={formatNumber(rpSpent)} note={s.transactions(formatNumber(storeRows.length))} />
-        <Stat label={s.refunds} value={formatNumber(refunds)} note={s.refundsNote} />
+        <Stat label={o.paid} value={totals.length ? <CountUp value={totals[0][1]} format={(n) => formatMoney(n, totals[0][0])} /> : '—'} note={o.payments(account.payments.length)} />
+        <Stat label={s.rpSpent} value={<CountUp value={rpSpent} format={(n) => formatNumber(Math.round(n))} />} note={s.transactions(formatNumber(storeRows.length))} />
+        <Stat label={s.refunds} value={<CountUp value={refunds} format={(n) => formatNumber(Math.round(n))} />} note={s.refundsNote} />
         <Stat label={s.otherPurchases} value={formatNumber(otherPurchases.reduce((n, d) => n + (d.rows?.length ?? 0), 0))} note={otherPurchases.map((d) => gameName(d.game)).join(', ') || s.none} />
       </div>
 

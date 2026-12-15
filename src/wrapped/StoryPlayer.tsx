@@ -5,27 +5,9 @@ import type { Slide, Story, Visual } from './slides'
 import { renderShareImage } from './shareImage'
 import { Gallery, ValorantGallery } from './Gallery'
 import { Avatar } from './avatar'
+import { CountUp } from '../components/CountUp'
 
 const SLIDE_MS = 7000
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
-  const [shown, setShown] = useState(reducedMotion() ? value : 0)
-  useEffect(() => {
-    if (reducedMotion()) return setShown(value)
-    let raf = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / 1100)
-      setShown(value * (1 - Math.pow(1 - p, 3)))
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [value])
-  return <>{format(shown)}</>
-}
-
 function Bars({ values, highlight, labels }: { values: number[]; highlight: number; labels?: (i: number) => string | null }) {
   const max = Math.max(1, ...values)
   return (

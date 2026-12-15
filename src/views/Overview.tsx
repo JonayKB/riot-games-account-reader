@@ -7,6 +7,7 @@ import { label, t } from '../i18n'
 import { monthlyBars } from '../lib/series'
 import { formatDate, formatMoney, formatNumber, parseDate, str } from '../lib/values'
 import { ChartCard } from '../components/ChartCard'
+import { CountUp } from '../components/CountUp'
 import { Card, Empty, PageHead, RankList, Section, Stat } from '../components/ui'
 import type { Route } from '../App'
 
@@ -68,14 +69,14 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
       <div className="grid stats">
         <Stat
           label={o.paid}
-          value={spend.length ? formatMoney(spend[0][1], spend[0][0]) : '—'}
+          value={spend.length ? <CountUp value={spend[0][1]} format={(n) => formatMoney(n, spend[0][0])} /> : '—'}
           note={spend.length ? `${o.payments(account.payments.length)}${spend.length > 1 ? o.alsoPaid(spend.slice(1).map(([c, v]) => formatMoney(v, c)).join(', ')) : ''}` : o.noPayments}
         />
-        <Stat label={o.matches} value={formatNumber(matches)} note={account.matches.length ? account.matches.map((x) => gameName(x.game)).join(', ') : o.noMatches} />
-        <Stat label={o.messages} value={formatNumber(messages)} note={o.inGames(chatGames, account.chat.length)} />
+        <Stat label={o.matches} value={<CountUp value={matches} format={(n) => formatNumber(Math.round(n))} />} note={account.matches.length ? account.matches.map((x) => gameName(x.game)).join(', ') : o.noMatches} />
+        <Stat label={o.messages} value={<CountUp value={messages} format={(n) => formatNumber(Math.round(n))} />} note={o.inGames(chatGames, account.chat.length)} />
         <Stat
           label={o.penalties}
-          value={formatNumber(account.penalties.length)}
+          value={<CountUp value={account.penalties.length} format={(n) => formatNumber(Math.round(n))} />}
           note={account.penalties.length ? (activePenalties ? o.active(activePenalties) : o.noneActive) : o.clean}
         />
       </div>
@@ -124,7 +125,7 @@ export function Overview({ account, go }: { account: Account; go: (r: Route) => 
             {account.matches.map((x) => (
               <button key={x.source} className="card stat" style={{ textAlign: 'left' }} type="button" onClick={() => go(`game/${x.game}`)}>
                 <span className="stat-label">{gameName(x.game)}</span>
-                <span className="stat-value">{formatNumber(x.total)}</span>
+                <span className="stat-value"><CountUp value={x.total} format={(n) => formatNumber(Math.round(n))} /></span>
                 <span className="stat-note">
                   {x.outcomes.slice(0, 3).map(([out, n]) => `${label(out)} ${formatNumber(n)}`).join(' · ')}
                 </span>

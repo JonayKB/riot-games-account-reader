@@ -91,9 +91,18 @@ a:hover { text-decoration: underline; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 .page-title { font-size: 32px; line-height: 1.15; font-weight: 500; margin: 0; letter-spacing: -0.01em; }
 .page-sub { color: var(--text-2); margin: 8px 0 0; max-width: 40rem; }
-.enter { animation: enter 400ms var(--ease) both; }
-@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .enter { animation: none; } }
+/* Page entrance: the blocks of a page arrive one after another */
+.enter > :not(.section) { animation: enter 480ms var(--ease) both; }
+.enter > :nth-child(2) { animation-delay: 60ms; }
+.enter > :nth-child(3) { animation-delay: 120ms; }
+.enter > :nth-child(4) { animation-delay: 180ms; }
+.enter > :nth-child(n + 5) { animation-delay: 240ms; }
+.enter .grid > * { animation: enter 480ms var(--ease) both; }
+.enter .grid > :nth-child(2) { animation-delay: 50ms; }
+.enter .grid > :nth-child(3) { animation-delay: 100ms; }
+.enter .grid > :nth-child(4) { animation-delay: 150ms; }
+.enter .grid > :nth-child(n + 5) { animation-delay: 200ms; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
 
 /* ---------- Building blocks ---------- */
 
@@ -307,7 +316,7 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
 
 /* ---------- Landing ---------- */
 
-.landing { min-height: 100%; display: grid; place-items: center; padding: 48px 32px; }
+.landing { position: relative; min-height: 100%; display: grid; place-items: center; padding: 48px 32px; overflow: hidden; isolation: isolate; }
 .landing-inner { width: 100%; max-width: 1200px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; align-items: center; }
 @media (max-width: 960px) { .landing-inner { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
 .landing h1 { font-size: 56px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 500; margin: 24px 0 0; }
@@ -559,3 +568,146 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
 .story-slide:has(.sv-timeline) .story-big { font-size: clamp(56px, 8vw, 104px); }
 .story-slide:has(.sv-timeline) .story-visual { margin-top: 24px; }
 .sv-tile-icon { color: var(--text-3); }
+
+/* ---------- Motion and polish ---------- */
+
+::selection { background: rgb(227 168 87 / 0.3); color: var(--text); }
+* { scrollbar-width: thin; scrollbar-color: var(--raised-2) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--raised-2); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--bar-hover); }
+
+/* Route changes cross-fade (View Transitions API); the new page then runs .enter */
+::view-transition-old(root) { animation: vt-out 180ms var(--ease) both; }
+::view-transition-new(root) { animation: none; }
+@keyframes vt-out { to { opacity: 0; } }
+
+/* Sidebar: the current page gets an accent rail */
+.nav-item { position: relative; }
+.nav-item::before {
+  content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--accent); transform: scaleY(0); transition: transform var(--menu) var(--ease);
+}
+.nav-item[aria-current='page']::before { transform: scaleY(1); }
+.nav-item svg { transition: color var(--fast) var(--ease), transform var(--menu) var(--ease); }
+.nav-item:hover svg { transform: translateX(1px) scale(1.06); }
+.brand-mark { transition: transform 400ms var(--ease); }
+.brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+
+/* Cards light up under the cursor (main.tsx feeds --mx/--my) */
+:where(.card, .wrapped-game, .wrapped-hero, .wrapped-banner, .drop, .story-pick-item) { position: relative; }
+.card::after, .wrapped-game::after, .wrapped-hero::after, .wrapped-banner::after, .drop::after, .story-pick-item::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgb(227 168 87 / 0.07), transparent 60%);
+  transition: opacity 300ms var(--ease);
+}
+@media (hover: hover) {
+  .card:hover::after, .wrapped-game:hover::after, .wrapped-hero:hover::after, .wrapped-banner:hover::after, .drop:hover::after, .story-pick-item:hover::after { opacity: 1; }
+}
+
+/* Clickable cards lift */
+button.card, .wrapped-game, .wrapped-hero, .story-pick-item {
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease), transform 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+button.card:hover, .wrapped-game:hover, .story-pick-item:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+button.card:active, .wrapped-game:active, .wrapped-hero:active, .wrapped-banner:active { transform: translateY(0) scale(0.99); }
+.wrapped-hero:hover { box-shadow: 0 16px 48px rgb(0 0 0 / 0.4); }
+
+.button.primary { transition: background-color var(--fast) var(--ease), transform 200ms var(--ease), box-shadow 200ms var(--ease); }
+.button.primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 24px rgb(237 237 237 / 0.12); }
+.button.primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.button:disabled { opacity: 0.6; cursor: progress; }
+
+/* Charts grow in */
+.chart .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: bar-grow 700ms var(--ease) both; }
+.tooltip { animation: tt-in 160ms var(--ease) both; }
+@keyframes tt-in { from { opacity: 0; transform: translate(-50%, calc(-100% - 2px)); } }
+.rank-fill, .mirror-bar { transform-origin: left; animation: fill-grow 800ms var(--ease) both; }
+.mirror-side.left .mirror-bar { transform-origin: right; }
+.tl-row { animation: slide-in 500ms var(--ease) both; }
+.tl-row:nth-child(2) { animation-delay: 40ms; } .tl-row:nth-child(3) { animation-delay: 80ms; }
+.tl-row:nth-child(4) { animation-delay: 120ms; } .tl-row:nth-child(n + 5) { animation-delay: 160ms; }
+
+/* Sections further down reveal as they scroll in */
+.enter > .section { animation: enter 480ms var(--ease) 240ms both; }
+@supports (animation-timeline: view()) {
+  .enter > .section { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+}
+@keyframes reveal { from { opacity: 0; transform: translateY(24px); } }
+
+/* Wrapped: art breathes, game cards zoom their art on hover */
+.wrapped-banner-art img { animation: drift 22s ease-in-out infinite alternate; }
+.wrapped-banner-art img:nth-child(even) { animation-delay: -11s; }
+@keyframes drift { from { transform: scale(1); } to { transform: scale(1.08) translateX(-1%); } }
+.wrapped-banner { transition: border-color var(--fast) var(--ease), transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+.wrapped-banner:hover { box-shadow: 0 16px 48px rgb(227 168 87 / 0.08); }
+.wrapped-banner-cta { position: relative; overflow: hidden; }
+.wrapped-banner-cta::before {
+  content: ''; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+}
+.wrapped-banner:hover .wrapped-banner-cta::before { transform: translateX(120%); transition: transform 700ms var(--ease); }
+.wrapped-game-art img:not(.avatar), .wrapped-mosaic img { transition: transform 700ms var(--ease), opacity 300ms var(--ease); }
+.wrapped-game:hover .wrapped-game-art img:not(.avatar), .wrapped-hero:hover .wrapped-mosaic img { transform: scale(1.06); opacity: 0.95; }
+.wrapped-games > * { animation: enter 480ms var(--ease) both; }
+.wrapped-games > :nth-child(2) { animation-delay: 60ms; } .wrapped-games > :nth-child(3) { animation-delay: 120ms; }
+.wrapped-games > :nth-child(4) { animation-delay: 180ms; } .wrapped-games > :nth-child(n + 5) { animation-delay: 240ms; }
+.wrapped-mini { transition: transform 300ms var(--ease); }
+.wrapped-hero:hover .wrapped-mini.lead { transform: translateY(-2px); }
+
+/* Landing */
+.landing::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 56px 56px; opacity: 0.5;
+  mask-image: radial-gradient(ellipse 70% 60% at 70% 40%, #000, transparent 75%);
+}
+.landing-glow {
+  position: absolute; z-index: -1; width: 900px; height: 900px; right: -240px; top: -320px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(227 168 87 / 0.13), transparent);
+  animation: glow 18s ease-in-out infinite alternate;
+}
+@keyframes glow { to { transform: translate(-80px, 60px) scale(1.1); } }
+.landing-copy > * { animation: enter 600ms var(--ease) both; }
+.landing-copy > :nth-child(2) { animation-delay: 80ms; }
+.landing-copy > :nth-child(3) { animation-delay: 160ms; }
+.landing-copy > :nth-child(4) { animation-delay: 240ms; }
+.landing-copy > :nth-child(5) { animation-delay: 320ms; }
+.drop-wrap { position: relative; animation: drop-in 800ms var(--ease) 150ms both; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+.landing-art {
+  position: absolute; inset: -88px -104px; z-index: -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; opacity: 0.3;
+  mask-image: radial-gradient(ellipse 62% 62% at 50% 50%, #000 40%, transparent 78%); pointer-events: none;
+}
+.landing-art img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; animation: drift 26s ease-in-out infinite alternate; }
+.landing-art img:nth-child(odd) { animation-delay: -13s; }
+.drop { transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease), transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+.drop.is-over { transform: scale(1.015); box-shadow: 0 0 0 4px rgb(227 168 87 / 0.14), 0 32px 80px rgb(0 0 0 / 0.5); }
+.drop-inner { transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+.drop.is-over .drop-inner { border-color: var(--accent); background: rgb(227 168 87 / 0.04); }
+.drop.is-over .archive-row svg { color: var(--accent); }
+.archive-row { animation: row-in 500ms var(--ease) both; }
+.archive-row svg { transition: color var(--fast) var(--ease); }
+@keyframes row-in { from { opacity: 0; transform: translateX(-8px); } }
+.drop-progress { position: absolute; left: 20px; right: 20px; bottom: 8px; height: 2px; border-radius: 2px; overflow: hidden; background: var(--raised); }
+.drop-progress::before { content: ''; position: absolute; inset: 0; width: 40%; background: var(--accent); border-radius: inherit; animation: indeterminate 1.1s var(--ease) infinite; }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.drop.is-loading .archive-row { animation: pulse-row 1.4s ease-in-out infinite; }
+.drop.is-loading .archive-row:nth-child(2) { animation-delay: 100ms; } .drop.is-loading .archive-row:nth-child(3) { animation-delay: 200ms; }
+.drop.is-loading .archive-row:nth-child(4) { animation-delay: 300ms; } .drop.is-loading .archive-row:nth-child(5) { animation-delay: 400ms; }
+.drop.is-loading .archive-row:nth-child(6) { animation-delay: 500ms; } .drop.is-loading .archive-row:nth-child(7) { animation-delay: 600ms; }
+.drop.is-loading .archive-row:nth-child(8) { animation-delay: 700ms; }
+@keyframes pulse-row { 50% { color: var(--text); } }
+.error { animation: shake 400ms var(--ease) both; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.landing h1 { text-wrap: balance; }
+.landing .lede, .page-sub { text-wrap: pretty; }
+
+/* Everything above stands still for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .enter > .section { animation: none !important; }
+}

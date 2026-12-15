@@ -93,7 +93,7 @@ export function RankList({ items, format = String }: { items: { name: ReactNode;
           <span className="rank-name">{item.name}</span>
           <span className="rank-value">{format(item.value)}</span>
           <div className="rank-track">
-            <div className="rank-fill" style={{ width: `${(item.value / max) * 100}%` }} />
+            <div className="rank-fill" style={{ width: `${(item.value / max) * 100}%`, animationDelay: `${i * 70}ms` }} />
           </div>
         </div>
       ))}

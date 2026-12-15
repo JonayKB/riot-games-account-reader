@@ -7,6 +7,7 @@ import { ChartCard } from '../components/ChartCard'
 import { DataTable } from '../components/DataTable'
 import { RecordView } from '../components/Record'
 import { Card, Empty, PageHead, Section, Source, Stat } from '../components/ui'
+import { CountUp } from '../components/CountUp'
 import type { Route } from '../App'
 
 /** Per-match chat files are shown in the Chat view, not one section each. */
@@ -24,7 +25,7 @@ function MatchBlock({ ds }: { ds: Dataset }) {
   return (
     <>
       <div className="grid stats" style={{ marginBottom: 16 }}>
-        <Stat label={g.matches} value={formatNumber(s.total)} note={`${formatDate(s.first)} – ${formatDate(s.last)}`} />
+        <Stat label={g.matches} value={<CountUp value={s.total} format={(n) => formatNumber(Math.round(n))} />} note={`${formatDate(s.first)} – ${formatDate(s.last)}`} />
         {decidedTotal > 0 && <Stat label={g.winRate} value={`${Math.round((wins / decidedTotal) * 100)} %`} note={g.winRateNote(formatNumber(wins), formatNumber(decidedTotal))} />}
         {s.hours !== null && <Stat label={g.played} value={t().common.hours(formatNumber(Math.round(s.hours)))} note={g.playedNote} />}
         <Stat label={g.outcomes} value={formatNumber(s.outcomes.length)} note={s.outcomes.map(([o, n]) => `${label(o)} ${formatNumber(n)}`).join(' · ')} />

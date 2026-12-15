@@ -9,16 +9,73 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://ddragon.leagueoflegends.com https://raw.communitydragon.org https://media.valorant-api.com; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'self'; object-src 'none'"
     />
-    <title>Account Reader</title>
-    <meta name="description" content="Read your Riot Games personal data export in your browser: chat, purchases, logins, penalties and reports. Nothing is uploaded." />
+    <title>Account Reader · Read your Riot Games data export</title>
+    <meta name="description" content="Read your Riot Games personal data export in your browser: chat, purchases, logins, penalties, reports and your own Wrapped. Nothing is uploaded." />
+    <meta name="application-name" content="Account Reader" />
     <meta name="author" content="JonayKB" />
     <meta name="copyright" content="© 2026 JonayKB. All rights reserved." />
+    <meta name="keywords" content="Riot Games, data export, personal data, League of Legends, VALORANT, TFT, Wrapped, GDPR, account history" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://riot.jonaykb.com/" />
-    <meta property="og:title" content="Account Reader" />
-    <meta property="og:description" content="Read your Riot Games personal data export in your browser. Nothing is uploaded." />
-    <meta property="og:url" content="https://riot.jonaykb.com/" />
+
+    <!-- Theme colour: browser chrome on mobile and the side stripe of Discord embeds -->
+    <meta name="theme-color" content="#e3a857" />
+    <meta name="msapplication-TileColor" content="#0f0f10" />
+
+    <!-- Icons and install -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="Account Reader" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Open Graph (Discord, WhatsApp, Telegram, Facebook, LinkedIn…) -->
     <meta property="og:type" content="website" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e3a857'/%3E%3Cpath d='M8 11h7l2 2h7v9H8z' fill='none' stroke='%231a1408' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <meta property="og:site_name" content="Account Reader" />
+    <meta property="og:title" content="Account Reader · Read your Riot Games data export" />
+    <meta property="og:description" content="Chats, purchases, logins, penalties and your own Wrapped from the zip Riot sends you. Read in your browser, nothing is uploaded." />
+    <meta property="og:url" content="https://riot.jonaykb.com/" />
+    <meta property="og:image" content="https://riot.jonaykb.com/og-image.png" />
+    <meta property="og:image:secure_url" content="https://riot.jonaykb.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Account Reader: everything Riot keeps about your account, in order" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:locale:alternate" content="pt_BR" />
+
+    <!-- X / Twitter, Bluesky, Slack -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Account Reader · Read your Riot Games data export" />
+    <meta name="twitter:description" content="Chats, purchases, logins, penalties and your own Wrapped from the zip Riot sends you. Nothing is uploaded." />
+    <meta name="twitter:image" content="https://riot.jonaykb.com/og-image.png" />
+    <meta name="twitter:image:alt" content="Account Reader: everything Riot keeps about your account, in order" />
+
+    <!-- Search engines: structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Account Reader",
+        "url": "https://riot.jonaykb.com/",
+        "image": "https://riot.jonaykb.com/og-image.png",
+        "description": "Read your Riot Games personal data export in your browser: chat, purchases, logins, penalties, reports and your own Wrapped. Nothing is uploaded.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "es", "fr", "de", "pt"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": { "@type": "Person", "name": "JonayKB", "url": "https://github.com/JonayKB" }
+      }
+    </script>
     <script>
       // Refuse to run inside another site's frame (clickjacking and re-skinning).
       if (window.top !== window.self) {
