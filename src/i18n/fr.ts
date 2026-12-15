@@ -229,6 +229,7 @@ export const fr: Messages = {
     pause: 'Pause',
     resume: 'Reprendre',
     download: 'Télécharger l’image',
+    downloadWide: 'Paysage (Discord, X)',
     replay: 'Revoir',
     pickGame: 'Choisis maintenant un jeu',
     backToHub: 'Retour au Wrapped',

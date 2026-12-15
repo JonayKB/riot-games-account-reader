@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, Pause, Play, RotateCcw, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Pause, RectangleHorizontal, Play, RotateCcw, X } from 'lucide-react'
 import { t } from '../i18n'
 import type { Slide, Story, Visual } from './slides'
-import { renderShareImage } from './shareImage'
+import { renderShareImage, type ShareFormat } from './shareImage'
 import { Gallery, ValorantGallery } from './Gallery'
 import { Avatar } from './avatar'
 import { CountUp } from '../components/CountUp'
@@ -170,14 +170,14 @@ export function StoryPlayer({ story, who, avatar, games, onClose, onPick }: {
     }
   }, [go, index, onClose])
 
-  async function download() {
+  async function download(format: ShareFormat) {
     setSaving(true)
     try {
-      const blob = await renderShareImage(story, who, avatar)
+      const blob = await renderShareImage(story, who, avatar, format)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `wrapped-${story.id}.png`
+      a.download = `wrapped-${story.id}${format === 'wide' ? '-wide' : ''}.png`
       a.click()
       URL.revokeObjectURL(url)
     } finally {
@@ -237,9 +237,13 @@ export function StoryPlayer({ story, who, avatar, games, onClose, onPick }: {
               ))}
             </div>
             <div className="story-actions">
-              <button className="button primary" type="button" onClick={download} disabled={saving}>
+              <button className="button primary" type="button" onClick={() => download('portrait')} disabled={saving}>
                 <Download size={16} strokeWidth={1.5} aria-hidden />
                 {w.download}
+              </button>
+              <button className="button" type="button" onClick={() => download('wide')} disabled={saving}>
+                <RectangleHorizontal size={16} strokeWidth={1.5} aria-hidden />
+                {w.downloadWide}
               </button>
               <button className="button" type="button" onClick={() => go(0)}>
                 <RotateCcw size={16} strokeWidth={1.5} aria-hidden />

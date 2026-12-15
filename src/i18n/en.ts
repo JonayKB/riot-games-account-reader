@@ -228,6 +228,7 @@ export const en: Messages = {
     pause: 'Pause',
     resume: 'Resume',
     download: 'Download image',
+    downloadWide: 'Landscape (Discord, X)',
     replay: 'Watch again',
     pickGame: 'Now pick a game',
     backToHub: 'Back to Wrapped',

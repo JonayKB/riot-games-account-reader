@@ -229,6 +229,7 @@ export const de: Messages = {
     pause: 'Pause',
     resume: 'Fortsetzen',
     download: 'Bild herunterladen',
+    downloadWide: 'Querformat (Discord, X)',
     replay: 'Nochmal ansehen',
     pickGame: 'Wähle jetzt ein Spiel',
     backToHub: 'Zurück zu Wrapped',

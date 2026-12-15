@@ -226,6 +226,7 @@ export const es = {
     pause: 'Pausar',
     resume: 'Continuar',
     download: 'Descargar imagen',
+    downloadWide: 'Horizontal (Discord, X)',
     replay: 'Ver otra vez',
     pickGame: 'Ahora elige un juego',
     backToHub: 'Volver a Wrapped',

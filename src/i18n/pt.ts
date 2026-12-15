@@ -229,6 +229,7 @@ export const pt: Messages = {
     pause: 'Pausar',
     resume: 'Continuar',
     download: 'Baixar imagem',
+    downloadWide: 'Horizontal (Discord, X)',
     replay: 'Ver de novo',
     pickGame: 'Agora escolha um jogo',
     backToHub: 'Voltar ao Wrapped',
