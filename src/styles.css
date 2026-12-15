@@ -390,8 +390,9 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
 }
 .wrapped-hero:hover { border-color: var(--line-strong); background: #1c1c1f; }
 .wrapped-hero-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 32px; padding: 32px; }
-.wrapped-mosaic { display: grid; gap: 2px; height: 160px; position: relative; }
-.wrapped-mosaic img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
+.wrapped-mosaic { display: grid; grid-template-rows: 100%; gap: 2px; height: 160px; position: relative; overflow: hidden; flex: none; }
+.wrapped-mosaic-cell { min-width: 0; min-height: 0; overflow: hidden; }
+.wrapped-mosaic img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.7; }
 .wrapped-mosaic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(25 25 27 / 0) 30%, var(--card)); }
 .wrapped-profile { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .wrapped-profile-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
@@ -400,7 +401,9 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
 .avatar { border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 2px var(--bg); }
 .avatar-empty { display: inline-grid; place-items: center; background: var(--raised); color: var(--text-2); font-weight: 500; }
 .wrapped-game-art { position: relative; height: 112px; background: var(--raised); }
-.wrapped-game-art img:not(.avatar) { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+/* The art is clipped in its own layer so the hover zoom stays inside it while the avatar overlaps the edge */
+.wrapped-game-img { position: absolute; inset: 0; overflow: hidden; }
+.wrapped-game-art img:not(.avatar) { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; display: block; }
 .wrapped-game-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(25 25 27 / 0) 40%, var(--card)); pointer-events: none; }
 .wrapped-game-art .avatar { position: absolute; left: 20px; bottom: -12px; z-index: 1; box-shadow: 0 0 0 3px var(--card); }
 .wrapped-game-body { display: flex; flex-direction: column; gap: 20px; padding: 24px 20px 20px; }

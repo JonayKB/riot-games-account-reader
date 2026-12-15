@@ -57,7 +57,7 @@ export function Wrapped({ account }: { account: Account }) {
         {art.length > 0 && (
           <div className="wrapped-mosaic" style={{ gridTemplateColumns: `repeat(${art.length}, minmax(0, 1fr))` }} aria-label={w.accountArt}>
             {art.map((g) => (
-              <img key={g.id} src={g.image!} alt="" />
+              <span key={g.id} className="wrapped-mosaic-cell"><img src={g.image!} alt="" /></span>
             ))}
           </div>
         )}
@@ -88,7 +88,7 @@ export function Wrapped({ account }: { account: Account }) {
             {games.map((g) => (
               <button key={g.id} className="wrapped-game" type="button" onClick={() => setOpen(g.id)}>
                 <div className="wrapped-game-art">
-                  {g.image && <img src={g.image} alt="" loading="lazy" />}
+                  {g.image && <div className="wrapped-game-img"><img src={g.image} alt="" loading="lazy" /></div>}
                   <Avatar src={avatar} name={who} size={40} />
                 </div>
                 <div className="wrapped-game-body">
