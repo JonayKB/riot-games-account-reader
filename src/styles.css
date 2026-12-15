@@ -345,6 +345,7 @@ mark { background: var(--accent-soft); color: var(--accent); border-radius: 3px;
 .error { margin-top: 16px; color: var(--negative); font-size: 13px; }
 .loading { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
 .spin { animation: spin 900ms linear infinite; }
+@media (prefers-reduced-motion: reduce) { .loading .spin { animation: spin 1.6s linear infinite !important; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 860px) {
@@ -705,9 +706,16 @@ button.card:active, .wrapped-game:active, .wrapped-hero:active, .wrapped-banner:
 
 /* Everything above stands still for people who ask for less motion */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-  .enter > .section { animation: none !important; }
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
 }
+
+/* Placeholder while the dashboard chunk arrives */
+.boot { min-height: 100vh; background: var(--bg); }
+
+/* Narrow screens: the language picker sits above the content instead of over the logo */
+@media (max-width: 600px) {
+  .landing-top { position: relative; top: auto; right: auto; display: flex; justify-content: flex-end; padding: 16px 16px 0; margin-bottom: -48px; }
+  .landing { padding: 72px 20px 40px; }
+  .legal { padding-top: 72px; }
+}
+.archive-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
